@@ -1,0 +1,43 @@
+{
+  "name": "My SideDeck Store",
+  "identifier": "com.yourname.sidedeck.store",
+  "subtitle": "Apps I actually use on my iPhone",
+  "description": "A personal AltStore / SideStore source, built to sit alongside SideDeck.",
+  "iconURL": "https://example.com/source-icon.png",
+  "headerURL": "https://example.com/source-header.png",
+  "website": "https://example.com",
+  "tintColor": "#7C5CFF",
+  "nsfw": false,
+  "featuredApps": ["com.sidedeck.launcher"],
+  "apps": [
+    {
+      "name": "SideDeck",
+      "bundleIdentifier": "com.sidedeck.launcher",
+      "developerName": "You",
+      "subtitle": "App store and launcher for sideloaders.",
+      "localizedDescription": "Browse SideStore sources, launch your apps and hand IPAs to SideStore in one tap.",
+      "iconURL": "https://example.com/sidedeck-icon.png",
+      "tintColor": "#7C5CFF",
+      "category": "utilities",
+      "screenshots": [
+        "https://example.com/screenshot-1.png"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-11-30",
+          "localizedDescription": "First release.",
+          "downloadURL": "https://example.com/SideDeck.ipa",
+          "size": 2400000,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}

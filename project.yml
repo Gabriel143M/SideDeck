@@ -1,0 +1,91 @@
+name: SideDeck
+
+options:
+  bundleIdPrefix: com.sidedeck
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+targets:
+  SideDeck:
+    type: application
+    platform: iOS
+    sources:
+      - path: SideDeck
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sidedeck.launcher
+        PRODUCT_NAME: SideDeck
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: SideDeck
+        CFBundleName: SideDeck
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Automatic
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes:
+          - sidestore
+          - altstore
+          - itms-apps
+          - instagram
+          - youtube
+          - spotify
+          - discord
+          - snssdk1128
+          - snapchat
+          - reddit
+          - nflx
+          - twitch
+          - whatsapp
+          - tg
+          - twitter
+          - barcelona
+          - comgooglemaps
+          - uber
+          - shareddocuments
+          - shortcuts
+          - sms
+          - maps
+          - music
+          - photos-redirect
+          - mailto
+          - x-safari-https
+          - tel
+
+schemes:
+  SideDeck:
+    build:
+      targets:
+        SideDeck: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
