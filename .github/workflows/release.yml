@@ -1,0 +1,70 @@
+name: Release IPA
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish SideDeck.ipa
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # The tag is the version, so nothing has to be bumped by hand.
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" = "$GITHUB_REF_NAME" ]; then VERSION=0.0.0; fi
+          echo "Building version $VERSION"
+          xcodebuild \
+            -project SideDeck.xcodeproj \
+            -scheme SideDeck \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath .build \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          rm -rf Payload SideDeck.ipa
+          mkdir -p Payload
+          cp -R .build/Build/Products/Release-iphoneos/SideDeck.app Payload/
+          zip -qry SideDeck.ipa Payload
+          rm -rf Payload
+          ls -lh SideDeck.ipa
+
+      # gh is preinstalled on the runner, so no third-party release action.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete "$GITHUB_REF_NAME" --yes --cleanup-tag=false 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" SideDeck.ipa \
+            --title "SideDeck $GITHUB_REF_NAME" \
+            --notes "Unsigned SideDeck $GITHUB_REF_NAME. Sign it with your own certificate (kSign, ESign, SideStore) before installing.
+
+          Built from \`$GITHUB_SHA\` on GitHub's macOS runner."

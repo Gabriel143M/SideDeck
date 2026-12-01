@@ -95,6 +95,25 @@ Bundled shortcuts cover the system apps (App Store, Messages, Mail, Maps, Photos
 Shortcuts) and everyday apps (Instagram, YouTube, Spotify, TikTok, Discord, Snapchat,
 Reddit, X, Threads, WhatsApp, Telegram, Netflix, Twitch, Google Maps, Uber).
 
+## Updates
+
+SideDeck reads the newest GitHub Release on launch and puts a badge on the **Settings**
+tab when one is newer than the build you have. Tap it and the release notes appear with a
+**Get x.y.z** button, which downloads that IPA and hands it to whichever engine is
+selected. With kSign that flow is: download → share sheet → kSign → sign → install.
+SideDeck never signs or installs anything itself.
+
+To publish a version, tag it — the workflow takes the version from the tag:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+`.github/workflows/release.yml` builds the unsigned IPA on macOS and attaches
+`SideDeck.ipa` to the Release. The updater compares `CFBundleShortVersionString` against
+the tag, so there is no version to bump by hand.
+
 ## Make your own store
 
 `store/example-source.json` is a ready AltStore/SideStore source file (schema v2). Edit it,

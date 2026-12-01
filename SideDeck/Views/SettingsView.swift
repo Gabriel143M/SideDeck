@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: StoreModel
     @EnvironmentObject private var installer: InstallController
+    @EnvironmentObject private var updates: UpdateChecker
 
     @State private var ipaLink = ""
     @State private var note: String?
@@ -64,6 +65,57 @@ struct SettingsView: View {
                         store.clearCaches()
                         note = "Cached listings cleared. Pull to refresh in Browse to reload them."
                     }
+                }
+
+                Section {
+                    switch updates.state {
+                    case .idle:
+                        Text("Not checked yet.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    case .checking:
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Checking GitHub…")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    case .upToDate(let latest):
+                        LabeledContent("Latest", value: latest)
+                        Label("You're up to date.", systemImage: "checkmark.circle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    case .available(let info):
+                        LabeledContent("Latest", value: info.version)
+
+                        Button {
+                            installer.install(ipa: info.ipaURL, name: "SideDeck", target: store.installTarget)
+                        } label: {
+                            Label("Get \(info.version) with \(store.installTarget.title)", systemImage: "arrow.down.circle")
+                        }
+
+                        if let notes = info.notes, !notes.isEmpty {
+                            Text(notes)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(8)
+                        }
+                    case .failed(let message):
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+
+                    Button {
+                        Task { await updates.check() }
+                    } label: {
+                        Label("Check for updates", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .disabled(updates.isChecking)
+                } header: {
+                    Text("Updates")
+                } footer: {
+                    Text("SideDeck reads the latest GitHub release and hands the new IPA to \(store.installTarget.title). iOS never lets it install or sign by itself, so the last step is always yours.")
                 }
 
                 Section("About") {

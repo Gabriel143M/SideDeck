@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var store: StoreModel
     @EnvironmentObject private var installer: InstallController
+    @EnvironmentObject private var updates: UpdateChecker
     @State private var tab: Tab = .browse
 
     enum Tab: Hashable {
@@ -25,9 +26,11 @@ struct RootView: View {
 
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .badge(updates.availableUpdate == nil ? 0 : 1)
                 .tag(Tab.settings)
         }
         .tint(Theme.accent)
+        .task { await updates.checkIfNeeded() }
         .overlay {
             if let label = installer.busyLabel {
                 VStack(spacing: 12) {
@@ -77,4 +80,5 @@ struct RootView: View {
     RootView()
         .environmentObject(StoreModel())
         .environmentObject(InstallController())
+        .environmentObject(UpdateChecker())
 }
