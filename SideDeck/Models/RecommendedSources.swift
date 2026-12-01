@@ -1,0 +1,104 @@
+import Foundation
+
+/// Sources that were reachable and valid when this list was compiled.
+///
+/// Every entry hosts open-source or first-party builds — apps whose developers
+/// publish their own IPAs. Catalogs that re-upload paid App Store apps are left
+/// out on purpose: they are the ones that get taken down and revoked.
+struct RecommendedSource: Identifiable, Hashable {
+    let name: String
+    let url: String
+    let note: String
+    let appCount: Int
+
+    var id: String { url }
+
+    /// When each URL below last answered with a valid AltSource document.
+    static let verifiedOn = "1 December 2026"
+
+    static let all: [RecommendedSource] = [
+        RecommendedSource(
+            name: "AltGallery",
+            url: "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
+            note: "Open-source iOS apps gathered from their own GitHub repos",
+            appCount: 116
+        ),
+        RecommendedSource(
+            name: "Kevin's Legit GitHub Sideload",
+            url: "https://kb01111.github.io/Sideload-Sources/source.json",
+            note: "First-party GitHub release IPAs, explicitly no re-uploads",
+            appCount: 37
+        ),
+        RecommendedSource(
+            name: "SideStore Team Picks",
+            url: StoreModel.defaultSourceURL,
+            note: "Emulators and utilities curated by the SideStore team",
+            appCount: 23
+        ),
+        RecommendedSource(
+            name: "AltStore",
+            url: "https://apps.altstore.io",
+            note: "Delta, Clip and the other apps Riley Testut publishes",
+            appCount: 6
+        ),
+        RecommendedSource(
+            name: "Provenance",
+            url: "https://provenance-emu.com/apps.json",
+            note: "Multi-system emulator, stable and beta channels",
+            appCount: 4
+        ),
+        RecommendedSource(
+            name: "UTM",
+            url: "https://alt.getutm.app",
+            note: "Virtual machines on iPhone and iPad",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "OatmealDome",
+            url: "https://altstore.oatmealdome.me",
+            note: "DolphiniOS and its beta",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "crystall1ne.dev",
+            url: "https://alt.crystall1ne.dev",
+            note: "PojavLauncher — Minecraft Java on iOS",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "Geode",
+            url: "https://ios-repo.geode-sdk.org/altsource/main.json",
+            note: "Geometry Dash mod loader and its SDK",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Flyinghead",
+            url: "https://flyinghead.github.io/flycast-builds/altstore.json",
+            note: "Flycast Dreamcast emulator",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Manic EMU",
+            url: "https://apps.manicemu.site/altstore",
+            note: "Manic EMU builds",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "UntitledCharts",
+            url: "https://repo.untitledcharts.com",
+            note: "RetroSekai and related rhythm-game tools",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "StikDebug",
+            url: "https://stikdebug.xyz/index.json",
+            note: "On-device debugger used for sideloading",
+            appCount: 1
+        )
+    ]
+
+    /// Listings across every recommendation, before de-duplication by bundle ID.
+    static var totalListings: Int {
+        all.reduce(0) { $0 + $1.appCount }
+    }
+}

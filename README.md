@@ -10,6 +10,10 @@ AltStore, ESign or LiveContainer with one tap.
 - Ships a curated default source: SideStore's own **Team Picks**
   (`community-apps.sidestore.io/sidecommunity.json` — PPSSPP, ScummVM, Provenance,
   iDOS, VCMI, PojavLauncher, …).
+- **13 recommended sources** are one tap away in Sources — AltGallery (116 open-source apps),
+  Kevin's GitHub Sideload (37), AltStore, Provenance, UTM, DolphiniOS, PojavLauncher,
+  Geode, Flycast, Manic EMU, StikDebug, RetroSekai. Together ~197 listings, all
+  open-source or first-party builds, each URL checked on 1 December 2026.
 - Add unlimited sources of your own. Nothing is bundled that could point at a dead link.
 
 ## The one thing iOS will not let an app do
@@ -88,7 +92,7 @@ so plan for two more — or use a paid developer account for more.
 | --- | --- |
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
 | **Launcher** | Your own grid of shortcuts. Tap to open; long-press to edit. Apps that aren't installed fall back to their App Store listing. |
-| **Sources** | Add any AltStore/SideStore source URL, refresh, delete. |
+| **Sources** | Add any AltStore/SideStore source URL, or one tap from 13 verified recommendations (~197 listings), refresh, delete. |
 | **Settings** | Pick the install engine (SideStore / AltStore / ESign / LiveContainer / Safari), install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
 Bundled shortcuts cover the system apps (App Store, Messages, Mail, Maps, Photos, Files,

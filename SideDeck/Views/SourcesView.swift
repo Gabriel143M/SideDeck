@@ -4,6 +4,7 @@ struct SourcesView: View {
     @EnvironmentObject private var store: StoreModel
     @State private var showingAdd = false
     @State private var note: String?
+    @State private var isBulkAdding = false
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,48 @@ struct SourcesView: View {
                     Text("Added sources")
                 } footer: {
                     Text("Any AltStore or SideStore source link works. A free Apple ID can only sign 3 sideloaded apps at once, so pick what you actually use.")
+                }
+
+                Section {
+                    ForEach(RecommendedSource.all) { source in
+                        Button {
+                            Task { await add(source) }
+                        } label: {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(source.name)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                    Text(source.note)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.leading)
+                                }
+                                Spacer(minLength: 8)
+                                if isAdded(source) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Theme.accent)
+                                } else {
+                                    Text("\(source.appCount)")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .disabled(isAdded(source))
+                    }
+
+                    Button {
+                        Task { await addAll() }
+                    } label: {
+                        Label(isBulkAdding ? "Adding…" : "Add all recommendations",
+                              systemImage: "square.stack.3d.up")
+                    }
+                    .disabled(isBulkAdding)
+                } header: {
+                    Text("Recommended sources")
+                } footer: {
+                    Text("\(RecommendedSource.totalListings) listings between them, reachable on \(RecommendedSource.verifiedOn). These host open-source and first-party builds only — catalogs that re-upload paid App Store apps are not listed, because those are the ones that get revoked.")
                 }
 
                 Section("Actions") {
@@ -87,6 +130,42 @@ struct SourcesView: View {
                 Text(note ?? "")
             }
         }
+    }
+
+    private func isAdded(_ source: RecommendedSource) -> Bool {
+        store.sources.contains { normalised($0.url) == normalised(source.url) }
+    }
+
+    private func normalised(_ raw: String) -> String {
+        var text = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.contains("://") { text = "https://" + text }
+        while text.hasSuffix("/") { text.removeLast() }
+        return text
+    }
+
+    private func add(_ source: RecommendedSource) async {
+        guard !isAdded(source) else { return }
+        Haptics.tap()
+        let added = await store.addSource(source.url)
+        note = added
+            ? "\(source.name) added — its apps are in Browse."
+            : (store.lastError ?? "Couldn't load \(source.name).")
+        store.lastError = nil
+    }
+
+    private func addAll() async {
+        guard !isBulkAdding else { return }
+        isBulkAdding = true
+        defer { isBulkAdding = false }
+
+        var added = 0
+        for source in RecommendedSource.all where !isAdded(source) {
+            if await store.addSource(source.url) { added += 1 }
+        }
+        store.lastError = nil
+        note = added == 0
+            ? "Every recommended source is already in your list."
+            : "Added \(added) sources — pull down in Browse to see them."
     }
 
     private func row(_ record: SourceRecord) -> some View {
