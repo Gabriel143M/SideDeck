@@ -49,6 +49,16 @@ final class StoreModel: ObservableObject {
     /// SideStore's own curated source — verified live, ~40 emulators, games and utilities.
     static let defaultSourceURL = "https://community-apps.sidestore.io/sidecommunity.json"
 
+    /// Seeded on first launch so Browse is already full with no setup. All four
+    /// answered with a valid AltSource document on 1 December 2026, and every app
+    /// in them is built and published by its own developer.
+    static let defaultSourceURLs: [String] = [
+        "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
+        "https://kb01111.github.io/Sideload-Sources/source.json",
+        defaultSourceURL,
+        "https://apps.altstore.io"
+    ]
+
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
     @Published var installTarget: InstallTarget = .sideStore
@@ -89,7 +99,9 @@ final class StoreModel: ObservableObject {
             didSeedEntries = true
         }
         if sources.isEmpty {
-            sources = [SourceRecord(id: UUID(), url: Self.defaultSourceURL, cached: nil, updatedAt: nil, lastError: nil)]
+            sources = Self.defaultSourceURLs.map {
+                SourceRecord(id: UUID(), url: $0, cached: nil, updatedAt: nil, lastError: nil)
+            }
         }
         save()
 

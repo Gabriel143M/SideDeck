@@ -94,6 +94,36 @@ struct RecommendedSource: Identifiable, Hashable {
             url: "https://stikdebug.xyz/index.json",
             note: "On-device debugger used for sideloading",
             appCount: 1
+        ),
+        RecommendedSource(
+            name: "iSH",
+            url: "https://ish.app/altstore.json",
+            note: "Linux shell for iOS",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "PokeMMO",
+            url: "https://pokemmo.eu/altstore/",
+            note: "PokeMMO client, published by the developers",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Feather",
+            url: "https://raw.githubusercontent.com/khcrysalis/Feather/main/app-repo.json",
+            note: "Open-source on-device signer",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "SideStore Official",
+            url: "https://sidestore.io/apps.json",
+            note: "SideStore itself",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Taurine",
+            url: "https://taurine.app/altstore/taurinestore.json",
+            note: "Taurine jailbreak for iOS 14",
+            appCount: 1
         )
     ]
 

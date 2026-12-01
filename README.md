@@ -7,13 +7,16 @@ AltStore, ESign or LiveContainer with one tap.
 
 - **SwiftUI**, no third-party dependencies, deployment target **iOS 16.0** (runs on
   iPhone 14 / iOS 27 and anything newer).
-- Ships a curated default source: SideStore's own **Team Picks**
-  (`community-apps.sidestore.io/sidecommunity.json` — PPSSPP, ScummVM, Provenance,
-  iDOS, VCMI, PojavLauncher, …).
-- **13 recommended sources** are one tap away in Sources — AltGallery (116 open-source apps),
-  Kevin's GitHub Sideload (37), AltStore, Provenance, UTM, DolphiniOS, PojavLauncher,
-  Geode, Flycast, Manic EMU, StikDebug, RetroSekai. Together ~197 listings, all
-  open-source or first-party builds, each URL checked on 1 December 2026.
+- **Four sources are seeded on first launch** so Browse is populated immediately:
+  AltGallery (116 open-source apps), Kevin's GitHub Sideload (37), SideStore's Team Picks
+  (23) and AltStore itself (6) — roughly 180 listings, ~160 unique apps.
+- **18 recommended sources** are one tap away in Sources, adding Provenance, UTM,
+  DolphiniOS, PojavLauncher, Geode, Flycast, Manic EMU, StikDebug, RetroSekai, iSH,
+  PokeMMO, Feather, SideStore and Taurine. ~202 listings in total, every URL checked
+  on 1 December 2026.
+- Only catalogs whose apps are built and published by their own developers are listed.
+  The large "complete" repositories (apptesters, CyPwn, Omni, QuantumSource) are signing-
+  service mirrors of paid App Store apps, so they are deliberately excluded.
 - Add unlimited sources of your own. Nothing is bundled that could point at a dead link.
 
 ## The one thing iOS will not let an app do
