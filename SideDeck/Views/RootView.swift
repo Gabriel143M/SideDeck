@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var store: StoreModel
+    @EnvironmentObject private var installer: InstallController
     @State private var tab: Tab = .browse
 
     enum Tab: Hashable {
@@ -27,18 +28,53 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .tint(Theme.accent)
-        .alert("SideDeck", isPresented: Binding(
-            get: { store.lastError != nil },
-            set: { if !$0 { store.lastError = nil } }
-        )) {
-            Button("OK", role: .cancel) { store.lastError = nil }
-        } message: {
-            Text(store.lastError ?? "")
+        .overlay {
+            if let label = installer.busyLabel {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text(label)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(22)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(40)
+            }
         }
+        .sheet(item: $installer.share) { file in
+            ShareSheet(url: file.url) { installer.finishShare() }
+        }
+        .alert("SideDeck", isPresented: alertBinding) {
+            Button("OK", role: .cancel) {
+                installer.message = nil
+                store.lastError = nil
+            }
+        } message: {
+            Text(alertText)
+        }
+    }
+
+    /// One alert for both the store and the installer, so the two never fight
+    /// over the same presentation slot.
+    private var alertBinding: Binding<Bool> {
+        Binding(
+            get: { installer.message != nil || store.lastError != nil },
+            set: { presented in
+                if !presented {
+                    installer.message = nil
+                    store.lastError = nil
+                }
+            }
+        )
+    }
+
+    private var alertText: String {
+        installer.message ?? store.lastError ?? ""
     }
 }
 
 #Preview {
     RootView()
         .environmentObject(StoreModel())
+        .environmentObject(InstallController())
 }

@@ -1,0 +1,138 @@
+import Foundation
+import UIKit
+import Combine
+
+// MARK: - Downloading an IPA
+
+enum IPADownload {
+
+    enum Failure: LocalizedError {
+        case badStatus(Int)
+        case emptyFile
+
+        var errorDescription: String? {
+            switch self {
+            case .badStatus(let code): return "The server replied with HTTP \(code)."
+            case .emptyFile: return "The download came back empty."
+            }
+        }
+    }
+
+    /// Fetches an `.ipa` into the temporary directory and returns the local file.
+    /// Used by engines that take a file instead of a sideload deep link.
+    static func fetch(_ url: URL, fileName: String) async throws -> URL {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 60
+        request.setValue("SideDeck/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+
+        let (temporary, response) = try await URLSession.shared.download(for: request)
+
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw Failure.badStatus(http.statusCode)
+        }
+
+        let attributes = try? FileManager.default.attributesOfItem(atPath: temporary.path)
+        let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+        guard size > 0 else { throw Failure.emptyFile }
+
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent(safeName(fileName))
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.moveItem(at: temporary, to: destination)
+        return destination
+    }
+
+    /// "My App.ipa" — never something with a slash or a missing extension.
+    static func safeName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = trimmed.isEmpty ? "App" : trimmed
+        let cleaned = String(base.map { character -> Character in
+            let allowed = character.isLetter || character.isNumber || character == " "
+                || character == "." || character == "-" || character == "_"
+            return allowed ? character : "-"
+        })
+        let text = cleaned.trimmingCharacters(in: .whitespaces)
+        if text.lowercased().hasSuffix(".ipa") { return text.isEmpty ? "App.ipa" : text }
+        return (text.isEmpty ? "App" : text) + ".ipa"
+    }
+
+    /// Falls back to the file's own name when a listing name isn't available.
+    static func suggestedName(for url: URL) -> String {
+        let last = url.deletingPathExtension().lastPathComponent
+        return last.isEmpty ? "App" : last
+    }
+}
+
+// MARK: - Install routing
+
+/// A downloaded file waiting to be handed to another app.
+struct SharedFile: Identifiable {
+    let id = UUID()
+    let url: URL
+    let guidance: String
+}
+
+/// Sends an IPA to whichever engine is selected in Settings, and owns the
+/// download / share-sheet / message state that goes with it.
+@MainActor
+final class InstallController: ObservableObject {
+
+    @Published var share: SharedFile?
+    @Published var message: String?
+    @Published private(set) var busyLabel: String?
+
+    var isBusy: Bool { busyLabel != nil }
+
+    func install(ipa raw: String, name: String, target: InstallTarget) {
+        guard let url = webURL(raw) else {
+            message = "That listing doesn't have a usable download link."
+            return
+        }
+
+        if target.takesDownloadedFile {
+            download(link: url.absoluteString, name: name, target: target)
+        } else {
+            message = Installer.performInstall(ipa: url.absoluteString, target: target)
+        }
+    }
+
+    private func download(link: String, name: String, target: InstallTarget) {
+        guard let url = webURL(link) else {
+            message = "That listing doesn't have a usable download link."
+            return
+        }
+        guard busyLabel == nil else { return }
+
+        busyLabel = "Downloading \(IPADownload.safeName(name))…"
+        Task {
+            do {
+                let file = try await IPADownload.fetch(url, fileName: name)
+                busyLabel = nil
+                share = SharedFile(url: file, guidance: guidance(for: target))
+            } catch {
+                busyLabel = nil
+                message = "Couldn't download the IPA — \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func guidance(for target: InstallTarget) -> String {
+        switch target {
+        case .esign:
+            return "In the share sheet pick ESign. In ESign tap the IPA, choose Signature and install it — that is what puts it on your Home Screen."
+        case .liveContainer:
+            return "In the share sheet pick LiveContainer, or Save to Files and import it there. LiveContainer runs the app inside itself, so there is nothing to sign."
+        case .sideStore, .altStore, .browser:
+            return "In the share sheet pick \(target.title)."
+        }
+    }
+
+    /// Called when the share sheet closes, whichever way it ended.
+    func finishShare() {
+        if let file = share {
+            try? FileManager.default.removeItem(at: file.url)
+            message = file.guidance
+        }
+        share = nil
+    }
+}

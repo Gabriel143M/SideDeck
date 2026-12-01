@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var store: StoreModel
+    @EnvironmentObject private var installer: InstallController
 
     @State private var ipaLink = ""
     @State private var note: String?
@@ -69,7 +70,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: appVersion)
                     LabeledContent("Install target", value: store.installTarget.title)
 
-                    Text("SideDeck is a front end for SideStore. iOS does not let one app install another, so SideDeck builds the sideload link and SideStore signs the app with your own Apple ID.")
+                    Text("SideDeck is a front end for SideStore, AltStore, ESign and LiveContainer. iOS does not let one app install another, so SideDeck either builds the sideload link (SideStore, AltStore) or downloads the IPA and hands the file over in the share sheet (ESign, LiveContainer).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -88,12 +89,13 @@ struct SettingsView: View {
 
     private func installFromLink() {
         guard let url = webURL(ipaLink) else {
-            note = "That doesn't look like a link."
+            installer.message = "That doesn't look like a link."
             return
         }
         Haptics.tap()
-        note = Installer.performInstall(ipa: url.absoluteString, target: store.installTarget)
-            ?? "Handed to \(store.installTarget.title)."
+        installer.install(ipa: url.absoluteString,
+                          name: IPADownload.suggestedName(for: url),
+                          target: store.installTarget)
     }
 
     private var appVersion: String {

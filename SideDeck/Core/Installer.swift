@@ -1,10 +1,14 @@
 import UIKit
 
 /// Which app performs the actual install. iOS does not let one app install
-/// another, so SideDeck builds the SideStore/AltStore URL and hands off.
+/// another, so SideDeck either builds a sideload deep link (SideStore, AltStore)
+/// or downloads the IPA and hands the file to an engine that imports files
+/// (ESign, LiveContainer).
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     case sideStore
     case altStore
+    case esign
+    case liveContainer
     case browser
 
     var id: String { rawValue }
@@ -13,15 +17,32 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .sideStore: return "SideStore"
         case .altStore: return "AltStore"
+        case .esign: return "ESign"
+        case .liveContainer: return "LiveContainer"
         case .browser: return "Safari"
+        }
+    }
+
+    /// Engines that import a file instead of accepting a URL.
+    var takesDownloadedFile: Bool {
+        switch self {
+        case .esign, .liveContainer: return true
+        case .sideStore, .altStore, .browser: return false
         }
     }
 
     var detail: String {
         switch self {
-        case .sideStore: return "Recommended. Refreshes apps in the background over Wi-Fi."
-        case .altStore: return "AltStore Classic. Needs AltServer running on a computer."
-        case .browser: return "Only opens the link — you install it by hand."
+        case .sideStore:
+            return "Recommended. Refreshes apps in the background over Wi-Fi."
+        case .altStore:
+            return "AltStore Classic. Needs AltServer running on a computer."
+        case .esign:
+            return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
+        case .liveContainer:
+            return "SideDeck downloads the IPA and opens the share sheet — pick LiveContainer to run it without signing."
+        case .browser:
+            return "Only opens the link — you install it by hand."
         }
     }
 }
@@ -31,26 +52,31 @@ enum Installer {
     // MARK: - URL building
 
     /// `sidestore://install?url=...` / `altstore://install?url=...`
+    /// File-based engines have no link of their own: they take the download.
     static func installURL(ipa: String, target: InstallTarget) -> URL? {
         switch target {
-        case .browser:
-            return webURL(ipa)
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "install", value: ipa)
         case .altStore:
             return deepLink(scheme: "altstore", host: "install", value: ipa)
+        case .browser:
+            return webURL(ipa)
+        case .esign, .liveContainer:
+            return nil
         }
     }
 
     /// `sidestore://source?url=...`
     static func addSourceURL(source: String, target: InstallTarget) -> URL? {
         switch target {
-        case .browser:
-            return webURL(source)
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "source", value: source)
         case .altStore:
             return deepLink(scheme: "altstore", host: "source", value: source)
+        case .browser:
+            return webURL(source)
+        case .esign, .liveContainer:
+            return nil
         }
     }
 
@@ -68,24 +94,25 @@ enum Installer {
     static func performInstall(ipa: String, target: InstallTarget) -> String? {
         if let url = installURL(ipa: ipa, target: target), open(url) { return nil }
 
-        for fallback in InstallTarget.allCases where fallback != target && fallback != .browser {
+        for fallback in InstallTarget.allCases
+        where fallback != target && fallback != .browser && !fallback.takesDownloadedFile {
             if let url = installURL(ipa: ipa, target: fallback), open(url) { return nil }
         }
 
         UIPasteboard.general.string = ipa
-        return "SideStore isn't installed on this iPhone, so I copied the IPA link instead. Install SideStore from sidestore.io, then come back and tap Install again."
+        return "I couldn't open \(target.title), so the IPA link is on your clipboard — paste it into \(target.title) to install."
     }
 
     /// Returns nil when the handoff worked, or a message explaining what happened.
     static func performAddSource(_ source: String, target: InstallTarget) -> String? {
         if let url = addSourceURL(source: source, target: target), open(url) { return nil }
 
-        for fallback in InstallTarget.allCases where fallback != target && fallback != .browser {
+        for fallback in [InstallTarget.sideStore, .altStore] where fallback != target {
             if let url = addSourceURL(source: source, target: fallback), open(url) { return nil }
         }
 
         UIPasteboard.general.string = source
-        return "SideStore isn't installed, so I copied the source URL. In SideStore open Sources → + and paste it."
+        return "I couldn't open SideStore, so the source URL is on your clipboard. Add it in SideStore under Sources → +."
     }
 
     /// Whether the chosen target app can be reached right now.
@@ -127,7 +154,7 @@ private extension InstallTarget {
         switch self {
         case .sideStore: return "sidestore://"
         case .altStore: return "altstore://"
-        case .browser: return nil
+        case .esign, .liveContainer, .browser: return nil
         }
     }
 }

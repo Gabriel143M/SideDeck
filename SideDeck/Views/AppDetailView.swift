@@ -5,7 +5,7 @@ struct AppDetailView: View {
     let hit: AppHit
 
     @EnvironmentObject private var store: StoreModel
-    @State private var alertMessage: String?
+    @EnvironmentObject private var installer: InstallController
 
     var body: some View {
         ScrollView {
@@ -32,14 +32,6 @@ struct AppDetailView: View {
                     }
                 }
             }
-        }
-        .alert("SideDeck", isPresented: Binding(
-            get: { alertMessage != nil },
-            set: { if !$0 { alertMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) { alertMessage = nil }
-        } message: {
-            Text(alertMessage ?? "")
         }
     }
 
@@ -161,19 +153,19 @@ struct AppDetailView: View {
     // MARK: Actions
 
     private func install() {
-        guard let raw = hit.app.ipaURL, let url = webURL(raw) else {
-            alertMessage = "This listing doesn't include a download link yet."
+        guard let raw = hit.app.ipaURL else {
+            installer.message = "This listing doesn't include a download link yet."
             return
         }
         Haptics.tap()
-        alertMessage = Installer.performInstall(ipa: url.absoluteString, target: store.installTarget)
+        installer.install(ipa: raw, name: hit.app.name, target: store.installTarget)
     }
 
     private func copyLink() {
         guard let raw = hit.app.ipaURL, let url = webURL(raw) else { return }
         UIPasteboard.general.string = url.absoluteString
         Haptics.success()
-        alertMessage = "IPA link copied. In SideStore tap + in My Apps and pick it from the clipboard, or paste it into Settings → Install any IPA."
+        installer.message = "IPA link copied. Paste it into \(store.installTarget.title), or into SideStore's My Apps + sheet."
     }
 
     private var shareText: String? {
