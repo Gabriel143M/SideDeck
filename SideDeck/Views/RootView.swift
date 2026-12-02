@@ -36,6 +36,9 @@ struct RootView: View {
         .task {
             if !store.hasSeenEngineRecommendation {
                 showRecommendation = true
+            } else if !store.hasSeenSetupGuide {
+                // Installs from before this guide existed get it on the next launch.
+                showSetupGuide = true
             }
             await updates.checkIfNeeded()
         }
