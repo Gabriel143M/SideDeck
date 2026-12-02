@@ -89,9 +89,10 @@ struct SettingsView: View {
                         LabeledContent("Latest", value: info.version)
 
                         Button {
-                            installer.install(ipa: info.ipaURL, name: "SideDeck", target: store.installTarget)
+                            Haptics.tap()
+                            installer.update(to: info, target: store.installTarget)
                         } label: {
-                            Label("Get \(info.version) with \(store.installTarget.title)", systemImage: "arrow.down.circle")
+                            Label("Update to \(info.version)", systemImage: "arrow.down.circle")
                         }
 
                         if let notes = info.notes, !notes.isEmpty {
@@ -115,7 +116,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Updates")
                 } footer: {
-                    Text("SideDeck reads the latest GitHub release and hands the new IPA to \(store.installTarget.title). iOS never lets it install or sign by itself, so the last step is always yours.")
+                    Text("Updating downloads the new build and opens it straight in your signer, so you sign and it installs over this copy. iOS never lets one app install another, so the tap in kSign/ESign is the last step.")
                 }
 
                 Section("About") {

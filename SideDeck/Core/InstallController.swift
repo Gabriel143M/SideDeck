@@ -116,8 +116,45 @@ final class InstallController: ObservableObject {
         }
     }
 
+    /// One tap on an update: fetch the published build and hand it to the
+    /// signer, which installs over the copy you are using. The release asset is
+    /// unsigned, so a sideload deep link can't take it — the file always goes
+    /// through the share sheet, whatever install target is selected.
+    func update(to info: UpdateInfo, target: InstallTarget) {
+        guard let url = webURL(info.ipaURL) else {
+            message = "That release doesn't have a usable IPA link."
+            return
+        }
+        guard busyLabel == nil else { return }
+
+        busyLabel = "Downloading SideDeck \(info.version)…"
+        Task {
+            do {
+                let file = try await IPADownload.fetch(url, fileName: "SideDeck-\(info.version)")
+                busyLabel = nil
+                share = SharedFile(url: file, guidance: updateGuidance(version: info.version, target: target))
+            } catch {
+                busyLabel = nil
+                message = "Couldn't download SideDeck \(info.version) — \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func updateGuidance(version: String, target: InstallTarget) -> String {
+        let signer: String
+        switch target {
+        case .kSign: signer = "kSign"
+        case .esign: signer = "ESign"
+        case .liveContainer: signer = "LiveContainer"
+        case .sideStore, .altStore, .browser: signer = "kSign or ESign"
+        }
+        return "In the share sheet pick \(signer), then sign and install SideDeck \(version). It installs over the copy you have open — no need to delete it first."
+    }
+
     private func guidance(for target: InstallTarget) -> String {
         switch target {
+        case .kSign:
+            return "In the share sheet pick kSign, then sign the IPA and install it with your certificate."
         case .esign:
             return "In the share sheet pick ESign. In ESign tap the IPA, choose Signature and install it — that is what puts it on your Home Screen."
         case .liveContainer:

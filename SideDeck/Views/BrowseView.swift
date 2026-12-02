@@ -3,6 +3,8 @@ import UIKit
 
 struct BrowseView: View {
     @EnvironmentObject private var store: StoreModel
+    @EnvironmentObject private var installer: InstallController
+    @EnvironmentObject private var updates: UpdateChecker
     @State private var query = ""
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 18)]
@@ -43,6 +45,10 @@ struct BrowseView: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
+                if query.isEmpty, let update = updates.availableUpdate {
+                    updateBanner(update)
+                }
+
                 if query.isEmpty, !store.featuredApps.isEmpty {
                     featuredRow
                 }
@@ -72,6 +78,35 @@ struct BrowseView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
         }
+    }
+
+    private func updateBanner(_ info: UpdateInfo) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("SideDeck \(info.version) is ready")
+                    .font(.subheadline.weight(.semibold))
+                Text("Updates in place — SideDeck fetches it and opens your signer.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+
+            Button("Update") {
+                Haptics.tap()
+                installer.update(to: info, target: store.installTarget)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .controlSize(.small)
+        }
+        .padding(14)
+        .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var featuredRow: some View {

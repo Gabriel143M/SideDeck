@@ -7,6 +7,7 @@ import UIKit
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     case sideStore
     case altStore
+    case kSign
     case esign
     case liveContainer
     case browser
@@ -17,6 +18,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .sideStore: return "SideStore"
         case .altStore: return "AltStore"
+        case .kSign: return "kSign"
         case .esign: return "ESign"
         case .liveContainer: return "LiveContainer"
         case .browser: return "Safari"
@@ -26,7 +28,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     /// Engines that import a file instead of accepting a URL.
     var takesDownloadedFile: Bool {
         switch self {
-        case .esign, .liveContainer: return true
+        case .kSign, .esign, .liveContainer: return true
         case .sideStore, .altStore, .browser: return false
         }
     }
@@ -37,6 +39,8 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
             return "Recommended. Refreshes apps in the background over Wi-Fi."
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
+        case .kSign:
+            return "SideDeck downloads the IPA and opens the share sheet — pick kSign, then sign and install it with your certificate."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:
@@ -61,7 +65,7 @@ enum Installer {
             return deepLink(scheme: "altstore", host: "install", value: ipa)
         case .browser:
             return webURL(ipa)
-        case .esign, .liveContainer:
+        case .kSign, .esign, .liveContainer:
             return nil
         }
     }
@@ -75,7 +79,7 @@ enum Installer {
             return deepLink(scheme: "altstore", host: "source", value: source)
         case .browser:
             return webURL(source)
-        case .esign, .liveContainer:
+        case .kSign, .esign, .liveContainer:
             return nil
         }
     }
@@ -154,7 +158,7 @@ private extension InstallTarget {
         switch self {
         case .sideStore: return "sidestore://"
         case .altStore: return "altstore://"
-        case .esign, .liveContainer, .browser: return nil
+        case .kSign, .esign, .liveContainer, .browser: return nil
         }
     }
 }
