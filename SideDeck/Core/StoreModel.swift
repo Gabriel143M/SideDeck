@@ -164,7 +164,9 @@ final class StoreModel: ObservableObject {
             return collected
         }
 
-        var firstFailure: String?
+        // A refresh never raises the alert: with a couple of dozen sources one
+        // sleeping server would nag on every pull. The failing source keeps its
+        // own message in the Sources list, where it belongs.
         for (id, source, failure) in results {
             guard let index = sources.firstIndex(where: { $0.id == id }) else { continue }
             if let source {
@@ -172,12 +174,9 @@ final class StoreModel: ObservableObject {
                 sources[index].updatedAt = Date()
                 sources[index].lastError = nil
             } else {
-                let reason = failure ?? StoreError.notASource.localizedDescription
-                sources[index].lastError = reason
-                firstFailure = firstFailure ?? "Couldn't load \(sources[index].url) — \(reason)"
+                sources[index].lastError = failure ?? StoreError.notASource.localizedDescription
             }
         }
-        if let firstFailure { lastError = firstFailure }
         save()
     }
 
