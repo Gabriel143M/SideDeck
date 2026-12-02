@@ -14,7 +14,7 @@ struct RecommendedSource: Identifiable, Hashable {
     var id: String { url }
 
     /// When each URL below last answered with a valid AltSource document.
-    static let verifiedOn = "1 December 2026"
+    static let verifiedOn = "2 December 2026"
 
     static let all: [RecommendedSource] = [
         RecommendedSource(
@@ -123,6 +123,54 @@ struct RecommendedSource: Identifiable, Hashable {
             name: "Taurine",
             url: "https://taurine.app/altstore/taurinestore.json",
             note: "Taurine jailbreak for iOS 14",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "kSign",
+            url: "https://raw.githubusercontent.com/Nyasami/Ksign/refs/heads/main/repo.json",
+            note: "The signer SideDeck recommends, straight from its developer",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "RetroArch",
+            url: "https://buildbot.libretro.com/stable/altstore.json",
+            note: "Libretro's own stable builds of RetroArch",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Artemis",
+            url: "https://raw.githubusercontent.com/Auties00/Artemis/refs/heads/main/source.json",
+            note: "Open-source Reddit client from its own repository",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Framasoft",
+            url: "https://altstore.framasoft.org/source.json",
+            note: "PeerTube and the rest of Framasoft's federated apps",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "Cizzuk",
+            url: "https://i.cizzuk.net/altstore/source.pal.json",
+            note: "CSE, Deflector and other utilities by the same developer",
+            appCount: 6
+        ),
+        RecommendedSource(
+            name: "iPhanpy",
+            url: "https://raw.githubusercontent.com/matfantinel/iphanpy/refs/heads/main/altstore/source.json",
+            note: "Open-source Mastodon client",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Pixelfed & Loops",
+            url: "https://loopsusercontent.com/apps/ios/alt/repo-source.json",
+            note: "Federated photo and video apps, published by the project",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Spicy Sparks",
+            url: "https://esound.app/downloads/source.json",
+            note: "ESound and the developer's other apps",
             appCount: 1
         )
     ]

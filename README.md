@@ -11,10 +11,11 @@ signs with your own certificate, so the free-account three-app cap does not appl
 - **Four sources are seeded on first launch** so Browse is populated immediately:
   AltGallery (116 open-source apps), Kevin's GitHub Sideload (37), SideStore's Team Picks
   (23) and AltStore itself (6) — roughly 180 listings, ~160 unique apps.
-- **18 recommended sources** are one tap away in Sources, adding Provenance, UTM,
+- **26 recommended sources** are one tap away in Sources, adding Provenance, UTM,
   DolphiniOS, PojavLauncher, Geode, Flycast, Manic EMU, StikDebug, RetroSekai, iSH,
-  PokeMMO, Feather, SideStore and Taurine. ~202 listings in total, every URL checked
-  on 1 December 2026.
+  PokeMMO, Feather, SideStore, Taurine, kSign, RetroArch, Artemis, Framasoft, Cizzuk,
+  iPhanpy, Pixelfed and Spicy Sparks. ~216 listings in total, every URL checked
+  on 2 December 2026.
 - Only catalogs whose apps are built and published by their own developers are listed.
   The large "complete" repositories (apptesters, CyPwn, Omni, QuantumSource) are signing-
   service mirrors of paid App Store apps, so they are deliberately excluded.
