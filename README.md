@@ -37,9 +37,10 @@ Engines that import a **file** instead of a link get the IPA a different way: Si
 downloads it to the temporary directory and opens the **share sheet**, so you pick the app
 that should receive it.
 
-- **kSign** — recommended and selected by default. Signs with the `.p12` +
-  `.mobileprovision` you already have, so there is no three-app limit: share the file to
-  kSign, sign, install.
+- **kSign** — recommended and selected by default. SideDeck opens
+  `ksign://install/<ipa>` so kSign downloads the build itself and signs it with the
+  `.p12` + `.mobileprovision` you already have: no share sheet, no manual import, no
+  three-app limit. Sources also go straight to kSign with `ksign://source/<url>`.
 - **ESign** — signs the IPA with a `.p12` + `.mobileprovision` you already have and
   installs it. Share the file to ESign, then tap the IPA ▸ *Signature* ▸ *Install*.
 - **LiveContainer** — runs the app inside itself with no separate signature at all.
@@ -110,11 +111,16 @@ Reddit, X, Threads, WhatsApp, Telegram, Netflix, Twitch, Google Maps, Uber).
 
 ## Updates
 
-SideDeck reads the newest GitHub Release on launch and puts a badge on the **Settings**
-tab when one is newer than the build you have. Tap it and the release notes appear with a
-**Get x.y.z** button, which downloads that IPA and hands it to whichever engine is
-selected. With kSign that flow is: download → share sheet → kSign → sign → install.
-SideDeck never signs or installs anything itself.
+SideDeck reads the newest GitHub Release on launch. With **kSign** selected and
+*Update automatically with kSign* on (**Settings ▸ Updates**, on by default), a newer
+release opens `ksign://install/<ipa>` by itself: kSign downloads the build, imports it and
+opens the sign screen. Tap **Sign & Install** and iOS installs it over the copy you have.
+There is no share sheet and no file import.
+
+With SideStore, AltStore, ESign or LiveContainer selected, the same release shows a
+**Get x.y.z** button that downloads the IPA and hands it to that engine instead. SideDeck
+never signs or installs anything itself — iOS gives no app a way to press another app's
+buttons, so the tap inside kSign is the last step.
 
 To publish a version, tag it — the workflow takes the version from the tag:
 

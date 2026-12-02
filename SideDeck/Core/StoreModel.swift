@@ -62,6 +62,10 @@ final class StoreModel: ObservableObject {
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
     @Published var installTarget: InstallTarget = .kSign
+    /// Hand new releases straight to kSign instead of waiting for a tap.
+    @Published var autoUpdateWithKSign = true
+    /// The release already opened in kSign, so a launch doesn't reopen it.
+    @Published var autoUpdateOfferedVersion: String?
     @Published private(set) var isRefreshing = false
     @Published var lastError: String?
 
@@ -75,6 +79,8 @@ final class StoreModel: ObservableObject {
         var installTarget: InstallTarget
         var seeded: Bool?
         var defaultedToKSign: Bool?
+        var autoUpdateWithKSign: Bool?
+        var autoUpdateOfferedVersion: String?
     }
 
     // MARK: Lifecycle
@@ -215,6 +221,17 @@ final class StoreModel: ObservableObject {
         save()
     }
 
+    func setAutoUpdate(_ enabled: Bool) {
+        autoUpdateWithKSign = enabled
+        save()
+    }
+
+    /// Remembers that this release was already opened in kSign.
+    func markAutoUpdateOffered(_ version: String) {
+        autoUpdateOfferedVersion = version
+        save()
+    }
+
     // MARK: Derived data
 
     /// Every app from every source, de-duplicated by bundle identifier.
@@ -306,6 +323,8 @@ final class StoreModel: ObservableObject {
             installTarget = .kSign
         }
         didSeedEntries = state.seeded ?? !state.entries.isEmpty
+        autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
+        autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
     }
 
     private func save() {
@@ -313,7 +332,9 @@ final class StoreModel: ObservableObject {
                                    entries: entries,
                                    installTarget: installTarget,
                                    seeded: didSeedEntries,
-                                   defaultedToKSign: true)
+                                   defaultedToKSign: true,
+                                   autoUpdateWithKSign: autoUpdateWithKSign,
+                                   autoUpdateOfferedVersion: autoUpdateOfferedVersion)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

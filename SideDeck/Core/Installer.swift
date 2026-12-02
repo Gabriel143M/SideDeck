@@ -28,7 +28,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     /// Engines that import a file instead of accepting a URL.
     var takesDownloadedFile: Bool {
         switch self {
-        case .kSign, .esign, .liveContainer: return true
+        case .esign, .liveContainer: return true
         case .sideStore, .altStore, .browser: return false
         }
     }
@@ -40,7 +40,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
         case .kSign:
-            return "Recommended. Signs with your own certificate, so the three-app limit doesn't apply. SideDeck downloads the IPA and opens the share sheet — pick kSign, sign, install."
+            return "Recommended. SideDeck opens kSign with the download link — kSign fetches the build and signs it with your certificate, so there's no three-app limit."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:
@@ -59,13 +59,15 @@ enum Installer {
     /// File-based engines have no link of their own: they take the download.
     static func installURL(ipa: String, target: InstallTarget) -> URL? {
         switch target {
+        case .kSign:
+            return schemePathURL(scheme: "ksign", action: "install", value: ipa)
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "install", value: ipa)
         case .altStore:
             return deepLink(scheme: "altstore", host: "install", value: ipa)
         case .browser:
             return webURL(ipa)
-        case .kSign, .esign, .liveContainer:
+        case .esign, .liveContainer:
             return nil
         }
     }
@@ -73,13 +75,15 @@ enum Installer {
     /// `sidestore://source?url=...`
     static func addSourceURL(source: String, target: InstallTarget) -> URL? {
         switch target {
+        case .kSign:
+            return schemePathURL(scheme: "ksign", action: "source", value: source)
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "source", value: source)
         case .altStore:
             return deepLink(scheme: "altstore", host: "source", value: source)
         case .browser:
             return webURL(source)
-        case .kSign, .esign, .liveContainer:
+        case .esign, .liveContainer:
             return nil
         }
     }
@@ -90,6 +94,13 @@ enum Installer {
         components.host = host
         components.queryItems = [URLQueryItem(name: "url", value: value)]
         return components.url
+    }
+
+    /// kSign reads everything after `/install/` or `/source/` straight out of the
+    /// URL, so the target is appended literally — percent-encoding it would break
+    /// the link (`ksign://install/https://…/App.ipa`).
+    private static func schemePathURL(scheme: String, action: String, value: String) -> URL? {
+        URL(string: "\(scheme)://\(action)/\(value)")
     }
 
     // MARK: - Handing off
@@ -158,7 +169,8 @@ private extension InstallTarget {
         switch self {
         case .sideStore: return "sidestore://"
         case .altStore: return "altstore://"
-        case .kSign, .esign, .liveContainer, .browser: return nil
+        case .kSign: return "ksign://"
+        case .esign, .liveContainer, .browser: return nil
         }
     }
 }

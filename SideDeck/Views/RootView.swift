@@ -31,6 +31,13 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .task { await updates.checkIfNeeded() }
+        .onChange(of: updates.availableUpdate) { info in
+            guard let info, store.autoUpdateWithKSign, store.installTarget == .kSign,
+                  store.autoUpdateOfferedVersion != info.version else { return }
+            if installer.autoUpdate(info, target: store.installTarget) {
+                store.markAutoUpdateOffered(info.version)
+            }
+        }
         .overlay {
             if let label = installer.busyLabel {
                 VStack(spacing: 12) {

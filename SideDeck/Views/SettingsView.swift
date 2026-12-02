@@ -68,6 +68,11 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Update automatically with kSign", isOn: Binding(
+                        get: { store.autoUpdateWithKSign },
+                        set: { store.setAutoUpdate($0) }
+                    ))
+
                     switch updates.state {
                     case .idle:
                         Text("Not checked yet.")
@@ -116,7 +121,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Updates")
                 } footer: {
-                    Text("Updating downloads the new build and opens it straight in your signer, so you sign and it installs over this copy. iOS never lets one app install another, so the tap in kSign/ESign is the last step.")
+                    Text("Automatic updates open kSign as soon as a newer release exists: kSign downloads it and opens the sign screen, so you tap Sign & Install and it replaces this copy. Signing is still in kSign, because iOS gives an app no way to press another app's buttons.")
                 }
 
                 Section("About") {

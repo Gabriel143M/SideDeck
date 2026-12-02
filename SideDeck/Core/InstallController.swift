@@ -125,7 +125,14 @@ final class InstallController: ObservableObject {
             message = "That release doesn't have a usable IPA link."
             return
         }
-        guard busyLabel == nil else { return }
+        guard busyLabel == nil, share == nil else { return }
+
+        // kSign takes the URL itself: it downloads the build, imports it and
+        // opens the sign screen. No download here, no share sheet, no import.
+        if !target.takesDownloadedFile {
+            handOff(ipa: url.absoluteString, target: target)
+            return
+        }
 
         busyLabel = "Downloading SideDeck \(info.version)…"
         Task {
@@ -138,6 +145,29 @@ final class InstallController: ObservableObject {
                 message = "Couldn't download SideDeck \(info.version) — \(error.localizedDescription)"
             }
         }
+    }
+
+    /// Opens an engine that fetches the IPA itself, with no share sheet.
+    private func handOff(ipa: String, target: InstallTarget) {
+        guard let link = Installer.installURL(ipa: ipa, target: target) else {
+            message = "Couldn't build the \(target.title) link for that IPA."
+            return
+        }
+        guard Installer.open(link) else {
+            message = "\(target.title) didn't open. Install it, then try again."
+            return
+        }
+    }
+
+    /// Launch-time update with kSign: open kSign at the new build, which it then
+    /// downloads and signs. Signing itself is still one tap inside kSign — iOS
+    /// gives an app no way to press another app's buttons.
+    @discardableResult
+    func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
+        guard target == .kSign,
+              busyLabel == nil, share == nil,
+              let link = Installer.installURL(ipa: info.ipaURL, target: .kSign) else { return false }
+        return Installer.open(link)
     }
 
     private func updateGuidance(version: String, target: InstallTarget) -> String {
@@ -154,7 +184,7 @@ final class InstallController: ObservableObject {
     private func guidance(for target: InstallTarget) -> String {
         switch target {
         case .kSign:
-            return "In the share sheet pick kSign, then sign the IPA and install it with your certificate."
+            return "kSign opens with the link and downloads the build — sign it there with your certificate."
         case .esign:
             return "In the share sheet pick ESign. In ESign tap the IPA, choose Signature and install it — that is what puts it on your Home Screen."
         case .liveContainer:
