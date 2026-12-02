@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: StoreModel
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
+    @EnvironmentObject private var signing: SigningStore
 
     @State private var ipaLink = ""
     @State private var note: String?
@@ -17,13 +18,25 @@ struct SettingsView: View {
                         set: { store.setInstallTarget($0) }
                     )) {
                         ForEach(InstallTarget.allCases) { target in
-                            Text(target == .kSign ? "kSign (Recommended)" : target.title).tag(target)
+                            Text(label(for: target)).tag(target)
                         }
                     }
                 } header: {
                     Text("Install engine")
                 } footer: {
                     Text(store.installTarget.detail)
+                }
+
+                Section {
+                    NavigationLink {
+                        SigningView()
+                    } label: {
+                        LabeledContent("Signing", value: signing.isReady ? signing.summary : "Set up")
+                    }
+                } header: {
+                    Text("Direct installs")
+                } footer: {
+                    Text("Import your .p12 and .mobileprovision to let SideDeck sign and install apps itself, with no other app involved.")
                 }
 
                 Section {
@@ -128,7 +141,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: appVersion)
                     LabeledContent("Install target", value: store.installTarget.title)
 
-                    Text("SideDeck is a front end for SideStore, AltStore, ESign and LiveContainer. iOS does not let one app install another, so SideDeck either builds the sideload link (SideStore, AltStore) or downloads the IPA and hands the file over in the share sheet (ESign, LiveContainer).")
+                    Text("SideDeck signs IPAs with your own certificate and installs them straight to the Home Screen through iOS's installer. For the other engines it builds the sideload link (SideStore, AltStore) or downloads the IPA and hands the file over in the share sheet (ESign, LiveContainer).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -142,6 +155,14 @@ struct SettingsView: View {
             } message: {
                 Text(note ?? "")
             }
+        }
+    }
+
+    private func label(for target: InstallTarget) -> String {
+        switch target {
+        case .sideDeck: return "SideDeck (built in)"
+        case .kSign: return "kSign (Recommended)"
+        default: return target.title
         }
     }
 

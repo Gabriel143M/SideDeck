@@ -4,6 +4,7 @@ struct RootView: View {
     @EnvironmentObject private var store: StoreModel
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
+    @EnvironmentObject private var local: LocalInstallService
     @State private var tab: Tab = .browse
     @State private var showRecommendation = false
 
@@ -49,7 +50,9 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let label = installer.busyLabel {
+            if local.isActive {
+                LocalInstallCard(local: local)
+            } else if let label = installer.busyLabel {
                 VStack(spacing: 12) {
                     ProgressView()
                     Text(label)
@@ -93,9 +96,84 @@ struct RootView: View {
     }
 }
 
+/// The install screen. iOS downloads the IPA while this is up, so the app has
+/// to stay in the foreground until the system prompt appears.
+private struct LocalInstallCard: View {
+    @ObservedObject var local: LocalInstallService
+
+    var body: some View {
+        VStack(spacing: 12) {
+            switch local.phase {
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(.orange)
+            default:
+                ProgressView()
+                    .scaleEffect(1.2)
+            }
+
+            if let name = local.appName {
+                Text(name)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+            }
+
+            Text(title)
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            if case .waiting = local.phase, local.safariURL != nil {
+                Button("Open in Safari instead") {
+                    Task { await local.openInSafariFallback() }
+                }
+                .font(.footnote)
+            }
+
+            Button("Done") {
+                local.finish()
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 2)
+        }
+        .padding(24)
+        .frame(maxWidth: 320)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(30)
+    }
+
+    private var title: String {
+        switch local.phase {
+        case .idle: return ""
+        case .preparing(let text): return text
+        case .waiting: return "iOS is installing"
+        case .failed: return "Install didn't start"
+        }
+    }
+
+    private var detail: String {
+        switch local.phase {
+        case .idle:
+            return ""
+        case .preparing:
+            return "Keep SideDeck open."
+        case .waiting:
+            return "Keep SideDeck open. If nothing appears, tap “Open in Safari instead”."
+        case .failed(let message):
+            return message
+        }
+    }
+}
+
 #Preview {
     RootView()
         .environmentObject(StoreModel())
-        .environmentObject(InstallController())
+        .environmentObject(InstallController(signing: SigningStore(), local: LocalInstallService()))
         .environmentObject(UpdateChecker())
+        .environmentObject(LocalInstallService())
 }

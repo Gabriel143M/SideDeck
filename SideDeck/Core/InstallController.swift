@@ -19,7 +19,8 @@ enum IPADownload {
     }
 
     /// Fetches an `.ipa` into the temporary directory and returns the local file.
-    /// Used by engines that take a file instead of a sideload deep link.
+    /// Used by engines that take a file instead of a sideload deep link, and by
+    /// the built-in signer.
     static func fetch(_ url: URL, fileName: String) async throws -> URL {
         var request = URLRequest(url: url)
         request.timeoutInterval = 60
@@ -73,13 +74,21 @@ struct SharedFile: Identifiable {
 }
 
 /// Sends an IPA to whichever engine is selected in Settings, and owns the
-/// download / share-sheet / message state that goes with it.
+/// download / signing / share-sheet / message state that goes with it.
 @MainActor
 final class InstallController: ObservableObject {
 
     @Published var share: SharedFile?
     @Published var message: String?
     @Published private(set) var busyLabel: String?
+
+    private let signing: SigningStore
+    private let local: LocalInstallService
+
+    init(signing: SigningStore, local: LocalInstallService) {
+        self.signing = signing
+        self.local = local
+    }
 
     var isBusy: Bool { busyLabel != nil }
 
@@ -89,10 +98,74 @@ final class InstallController: ObservableObject {
             return
         }
 
+        if target.isNative {
+            directInstall(url: url, name: name)
+            return
+        }
+
         if target.takesDownloadedFile {
             download(link: url.absoluteString, name: name, target: target)
         } else {
             message = Installer.performInstall(ipa: url.absoluteString, target: target)
+        }
+    }
+
+    /// SideDeck's own path: download, sign with the imported certificate, serve
+    /// the result over loopback HTTPS and hand the manifest to iOS.
+    private func directInstall(url: URL, name: String) {
+        guard busyLabel == nil else { return }
+        guard let credentials = signing.credentials else {
+            message = "Import your certificate first: Settings ▸ Signing. SideDeck then signs and installs apps itself — no other app involved."
+            return
+        }
+        guard local.phase == .idle || isFailed else {
+            message = "An install is already running. Finish it first."
+            return
+        }
+
+        busyLabel = "Downloading \(IPADownload.safeName(name))…"
+        Task {
+            do {
+                let file = try await IPADownload.fetch(url, fileName: name)
+                let package = try await signOffMainThread(ipa: file, credentials: credentials)
+                busyLabel = nil
+                try await local.install(package)
+            } catch {
+                busyLabel = nil
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private var isFailed: Bool {
+        if case .failed = local.phase { return true }
+        return false
+    }
+
+    /// zsign is synchronous and CPU-bound, so it never runs on the main thread.
+    private func signOffMainThread(ipa: URL,
+                                   credentials: (p12: URL, password: String, profile: URL, profileInfo: ProvisioningProfile))
+        async throws -> SignedPackage {
+        let progress: (String) -> Void = { [weak self] text in
+            DispatchQueue.main.async {
+                self?.busyLabel = text
+            }
+        }
+
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<SignedPackage, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let package = try IPASigner.sign(ipa: ipa,
+                                                    certificate: credentials.p12,
+                                                    password: credentials.password,
+                                                    profile: credentials.profileInfo,
+                                                    profileURL: credentials.profile,
+                                                    progress: progress)
+                    continuation.resume(returning: package)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
         }
     }
 
@@ -117,15 +190,20 @@ final class InstallController: ObservableObject {
     }
 
     /// One tap on an update: fetch the published build and hand it to the
-    /// signer, which installs over the copy you are using. The release asset is
-    /// unsigned, so a sideload deep link can't take it — the file always goes
-    /// through the share sheet, whatever install target is selected.
+    /// selected engine, which installs over the copy you are using. The release
+    /// asset is unsigned, so a sideload deep link can't take it — the file goes
+    /// through the signer or the share sheet.
     func update(to info: UpdateInfo, target: InstallTarget) {
         guard let url = webURL(info.ipaURL) else {
             message = "That release doesn't have a usable IPA link."
             return
         }
         guard busyLabel == nil, share == nil else { return }
+
+        if target.isNative {
+            directInstall(url: url, name: "SideDeck-\(info.version)")
+            return
+        }
 
         // kSign takes the URL itself: it downloads the build, imports it and
         // opens the sign screen. No download here, no share sheet, no import.
@@ -173,6 +251,7 @@ final class InstallController: ObservableObject {
     private func updateGuidance(version: String, target: InstallTarget) -> String {
         let signer: String
         switch target {
+        case .sideDeck: signer = "SideDeck"
         case .kSign: signer = "kSign"
         case .esign: signer = "ESign"
         case .liveContainer: signer = "LiveContainer"
@@ -183,6 +262,8 @@ final class InstallController: ObservableObject {
 
     private func guidance(for target: InstallTarget) -> String {
         switch target {
+        case .sideDeck:
+            return "SideDeck signs the build and opens the iOS installer."
         case .kSign:
             return "kSign opens with the link and downloads the build — sign it there with your certificate."
         case .esign:

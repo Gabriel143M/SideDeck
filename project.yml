@@ -11,11 +11,19 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.6.1"
+    MARKETING_VERSION: "1.7.0"
     CURRENT_PROJECT_VERSION: "1"
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_STRICT_CONCURRENCY: minimal
+
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    from: 0.9.21
+  Zsign:
+    url: https://github.com/khcrysalis/Zsign-Package
+    branch: package
 
 targets:
   SideDeck:
@@ -23,6 +31,11 @@ targets:
     platform: iOS
     sources:
       - path: SideDeck
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - package: Zsign
+      - package: ZIPFoundation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sidedeck.launcher

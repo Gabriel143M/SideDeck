@@ -1,10 +1,12 @@
 import UIKit
 
 /// Which app performs the actual install. iOS does not let one app install
-/// another, so SideDeck either builds a sideload deep link (SideStore, AltStore)
+/// another without a manifest server, so SideDeck either installs with its own
+/// signer and loopback server, builds a sideload deep link (SideStore, AltStore)
 /// or downloads the IPA and hands the file to an engine that imports files
 /// (ESign, LiveContainer).
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
+    case sideDeck
     case kSign
     case sideStore
     case altStore
@@ -16,6 +18,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .sideDeck: return "SideDeck"
         case .sideStore: return "SideStore"
         case .altStore: return "AltStore"
         case .kSign: return "kSign"
@@ -29,12 +32,17 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     var takesDownloadedFile: Bool {
         switch self {
         case .esign, .liveContainer: return true
-        case .kSign, .sideStore, .altStore, .browser: return false
+        case .sideDeck, .kSign, .sideStore, .altStore, .browser: return false
         }
     }
 
+    /// Installs from inside SideDeck itself.
+    var isNative: Bool { self == .sideDeck }
+
     var detail: String {
         switch self {
+        case .sideDeck:
+            return "SideDeck signs the build with your imported certificate and installs it straight to the Home Screen — no other app involved. Needs your certificate plus the one-time trust profile in Settings ▸ Signing."
         case .sideStore:
             return "Refreshes apps in the background over Wi-Fi. A free developer certificate caps it at three apps at a time."
         case .altStore:
@@ -59,6 +67,8 @@ enum Installer {
     /// File-based engines have no link of their own: they take the download.
     static func installURL(ipa: String, target: InstallTarget) -> URL? {
         switch target {
+        case .sideDeck:
+            return nil
         case .kSign:
             return schemePathURL(scheme: "ksign", action: "install", value: ipa)
         case .sideStore:
@@ -75,6 +85,8 @@ enum Installer {
     /// `sidestore://source?url=...`
     static func addSourceURL(source: String, target: InstallTarget) -> URL? {
         switch target {
+        case .sideDeck:
+            return nil
         case .kSign:
             return schemePathURL(scheme: "ksign", action: "source", value: source)
         case .sideStore:
@@ -110,7 +122,7 @@ enum Installer {
         if let url = installURL(ipa: ipa, target: target), open(url) { return nil }
 
         for fallback in InstallTarget.allCases
-        where fallback != target && fallback != .browser && !fallback.takesDownloadedFile {
+        where fallback != target && fallback != .browser && !fallback.takesDownloadedFile && !fallback.isNative {
             if let url = installURL(ipa: ipa, target: fallback), open(url) { return nil }
         }
 
@@ -170,6 +182,7 @@ private extension InstallTarget {
         case .sideStore: return "sidestore://"
         case .altStore: return "altstore://"
         case .kSign: return "ksign://"
+        case .sideDeck: return nil
         case .esign, .liveContainer, .browser: return nil
         }
     }

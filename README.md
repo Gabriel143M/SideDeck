@@ -2,12 +2,14 @@
 
 A custom App-Store-style front end **and** launcher for a sideloaded iPhone, built on
 [SideStore](https://sidestore.io). It browses SideStore sources (emulators, games,
-utilities, FOSS apps), opens the apps you already have, and hands any IPA to kSign,
-SideStore, AltStore, ESign or LiveContainer with one tap. **kSign is the default** — it
-signs with your own certificate, so the free-account three-app cap does not apply.
+utilities, FOSS apps), opens the apps you already have, and installs any IPA with your own
+certificate — either itself, straight to the Home Screen, or through kSign, SideStore,
+AltStore, ESign or LiveContainer with one tap.
 
-- **SwiftUI**, no third-party dependencies, deployment target **iOS 16.0** (runs on
-  iPhone 14 / iOS 27 and anything newer).
+- **SwiftUI**, deployment target **iOS 16.0** (runs on iPhone 14 / iOS 27 and anything
+  newer). The only dependencies are [zsign](https://github.com/khcrysalis/Zsign-Package)
+  (on-device code signing) and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
+  (unpacking and repacking IPAs).
 - **Four sources are seeded on first launch** so Browse is populated immediately:
   AltGallery (116 open-source apps), Kevin's GitHub Sideload (37), SideStore's Team Picks
   (23) and AltStore itself (6) — roughly 180 listings, ~160 unique apps.
@@ -21,36 +23,63 @@ signs with your own certificate, so the free-account three-app cap does not appl
   service mirrors of paid App Store apps, so they are deliberately excluded.
 - Add unlimited sources of your own. Nothing is bundled that could point at a dead link.
 
-## The one thing iOS will not let an app do
+## How installing works
 
-iOS gives apps no API to install another app. Every "iOS app store" outside the App Store
-works this way, and so does SideDeck: it builds the SideStore deep link
+iOS has no API that lets one app install another — but it does have its own installer.
+Hand `itms-services` an HTTPS manifest and a signed IPA and iOS puts the app on the Home
+Screen itself. SideDeck does that in-app, so no other app is needed.
 
-```
-sidestore://install?url=<direct .ipa link>
-```
+### Straight to the Home Screen (built in)
 
-and SideStore does the download, signing (with *your* Apple ID) and installation.
-SideDeck never touches your Apple ID or certificate. That is also why SideStore has to be
-installed first — see [Install it on the iPhone](#install-it-on-the-iphone).
+SideDeck signs with **your** certificate and serves the result to iOS from a tiny HTTPS
+server inside the app.
+
+1. **Settings ▸ Direct installs ▸ Signing** — type the `.p12` password, import the `.p12`,
+   then import the matching `.mobileprovision`.
+2. Tap **Install trust profile**. iOS downloads the profile: install it under
+   **Settings ▸ Profile Downloaded**, then switch it on in
+   **Settings ▸ General ▸ About ▸ Certificate Trust Settings**.
+3. Back in **Settings ▸ Signing**, tap **Test local install**. It must say **Ready**.
+4. Install anything from Browse. iOS shows its normal confirmation — tap **Install** and
+   keep SideDeck open while it finishes.
+
+Why the profile is needed: Apple only installs from an HTTPS address the phone already
+trusts, and a plain HTTP URL or an untrusted certificate is rejected before anything
+appears. The profile adds SideDeck's own certificate authority, name-constrained to
+`sidedeck.backloop.dev` — a name that resolves to `127.0.0.1`. It can only ever vouch for
+that one loopback address, it cannot sign apps, and it has nothing to do with your Apple
+certificate. The CA's private key is **not** in this repository — run
+`sh Scripts/make-local-pki.sh` to mint your own. The 800-day leaf certificate and its key
+do ship inside the app so the server starts with no setup.
+
+What remains, and no app can remove it: the IPA has to be signed with a certificate whose
+profile covers the device (a free Apple ID profile expires after 7 days), iOS always shows
+its own install confirmation, and SideDeck has to stay in the foreground while the
+install runs.
+
+### Other engines
+
+Pick one in **Settings ▸ Install engine** if you would rather hand the IPA over:
+
+- **kSign** — opens `ksign://install/<ipa>` so kSign downloads the build itself and signs
+  it with the `.p12` + `.mobileprovision` you already have: no share sheet, no manual
+  import, no three-app limit. Sources also go straight to kSign with
+  `ksign://source/<url>`. Selected by default until you import a certificate.
+- **SideStore / AltStore** — SideDeck builds `sidestore://install?url=<direct .ipa link>`
+  (or the AltStore equivalent) and that app does the download, signing and installation.
+  SideStore has to be installed first — see [Install it on the iPhone](#install-it-on-the-iphone).
+- **ESign** — signs the IPA with a `.p12` + `.mobileprovision` you already have. SideDeck
+downloads the file and opens the share sheet; pick ESign, then tap the IPA ▸
+  *Signature* ▸ *Install*.
+- **LiveContainer** — runs the app inside itself with no separate signature at all.
+  Share the file to LiveContainer (or save it to Files first) and import it there.
+- **Safari** — only opens the link; you install it by hand.
 
 Engines that import a **file** instead of a link get the IPA a different way: SideDeck
 downloads it to the temporary directory and opens the **share sheet**, so you pick the app
-that should receive it.
-
-- **kSign** — recommended and selected by default. SideDeck opens
-  `ksign://install/<ipa>` so kSign downloads the build itself and signs it with the
-  `.p12` + `.mobileprovision` you already have: no share sheet, no manual import, no
-  three-app limit. Sources also go straight to kSign with `ksign://source/<url>`.
-- **ESign** — signs the IPA with a `.p12` + `.mobileprovision` you already have and
-  installs it. Share the file to ESign, then tap the IPA ▸ *Signature* ▸ *Install*.
-- **LiveContainer** — runs the app inside itself with no separate signature at all.
-  Share the file to LiveContainer (or save it to Files first) and import it there.
-
-All three are chosen in **Settings ▸ Install engine** and drive every Install button in the
-app. kSign is pre-selected on first launch, and an install that predates it is moved to
-kSign once. The first launch also opens a one-screen note that recommends kSign and
-explains why; it appears once and can be dismissed without changing anything.
+that should receive it. Every Install button in the app follows whichever engine is
+selected. The first launch also opens a one-screen note that recommends kSign and explains
+why; it appears once and can be dismissed without changing anything.
 
 ## Get the .ipa (no Mac needed)
 
@@ -105,7 +134,7 @@ so plan for two more — or use a paid developer account for more.
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
 | **Launcher** | Your own grid of shortcuts. Tap to open; long-press to edit. Apps that aren't installed fall back to their App Store listing. |
 | **Sources** | Add any AltStore/SideStore source URL, or one tap from 13 verified recommendations (~197 listings), refresh, delete. |
-| **Settings** | Pick the install engine (kSign / SideStore / AltStore / ESign / LiveContainer / Safari), install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
+| **Settings** | Pick the install engine (SideDeck / kSign / SideStore / AltStore / ESign / LiveContainer / Safari), import your signing certificate, install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
 Bundled shortcuts cover the system apps (App Store, Messages, Mail, Maps, Photos, Files,
 Shortcuts) and everyday apps (Instagram, YouTube, Spotify, TikTok, Discord, Snapchat,
@@ -119,10 +148,10 @@ release opens `ksign://install/<ipa>` by itself: kSign downloads the build, impo
 opens the sign screen. Tap **Sign & Install** and iOS installs it over the copy you have.
 There is no share sheet and no file import.
 
-With SideStore, AltStore, ESign or LiveContainer selected, the same release shows a
-**Get x.y.z** button that downloads the IPA and hands it to that engine instead. SideDeck
-never signs or installs anything itself — iOS gives no app a way to press another app's
-buttons, so the tap inside kSign is the last step.
+With **SideDeck** or one of the other engines selected, the same release shows a
+**Get x.y.z** button that downloads the IPA, signs it with your certificate and hands it
+to the installer (or to the engine you picked). Updating SideDeck with SideDeck works like
+any other app: iOS installs the new build over the running one.
 
 To publish a version, tag it — the workflow takes the version from the tag:
 
@@ -159,12 +188,19 @@ Rules that matter when you edit it:
 ```
 project.yml                 XcodeGen spec (target, bundle id, Info.plist keys, URL schemes)
 Supporting/Info.plist       generated by `xcodegen generate`
+Scripts/make-local-pki.sh   creates the loopback install CA and leaf certificate
+Resources/LocalInstall/     leaf .p12, CA .cer, CA .mobileconfig (bundled into the app)
 SideDeck/
   App/SideDeckApp.swift     entry point
   Core/                     StoreModel (state + networking), Installer (engines + deep
-                            links), InstallController (IPA download + handoff), Theme
+                            links), InstallController (download + routing), Theme
+  Core/Signing/             SigningStore (certificate + Keychain), ProvisioningProfile,
+                            IPASigner (unzip ▸ zsign ▸ repack)
+  Core/Install/             LocalHTTPServer, LocalTLSIdentity, LocalInstallService
+                            (loopback HTTPS + itms-services hand-off)
   Models/                   AltSource v2 Codable models, LauncherEntry + built-in shortcuts
-  Views/                    Browse, AppDetail, Launcher, Sources, Settings, components
+  Views/                    Browse, AppDetail, Launcher, Sources, Settings, Signing,
+                            DocumentPicker, components
   Resources/Assets.xcassets app icon + accent colour
 .github/workflows/          builds the unsigned IPA on macOS
 store/example-source.json   source-file template
@@ -175,6 +211,16 @@ installed next to this one.
 
 ## Troubleshooting
 
+- **Install with SideDeck does nothing** — the trust profile isn't enabled. Settings ▸
+  General ▸ About ▸ Certificate Trust Settings must show *SideDeck Local Installer CA*
+  switched on, and **Settings ▸ Signing ▸ Test local install** must say *Ready*.
+- **"Signing failed"** — the `.p12` and the `.mobileprovision` are not a pair, or the
+  profile was revoked. Export both again from the same signing service.
+- **"Your certificate is locked to …"** — that profile has a fixed App ID. Use one with a
+  wildcard App ID (`TEAMID.*`), which is what lets a signer install apps by other
+  developers.
+- **The install stops when I leave SideDeck** — iOS suspends the app and its local server.
+  Keep SideDeck open until the Home Screen shows the new icon.
 - **"SideStore isn't installed" alert** — SideDeck copies the IPA link for you. Install
   SideStore, then paste that link into **Settings → Install any IPA**.
 - **A source won't load** — it must be reachable raw JSON. Check with
@@ -193,6 +239,21 @@ installed next to this one.
 ## What was and wasn't verified
 
 Written and structured on Windows. There is no Xcode, Swift toolchain or Mac in this
-environment, so the Swift was **not compiled here** and no `.ipa` exists in this folder —
-the GitHub Actions workflow above produces it. JSON files were validated; the SwiftUI code
-has not been run or unit-tested, and it has not been tested on a physical iOS 27 device.
+environment, so the Swift was **not compiled here**; the GitHub Actions workflow above
+builds the IPA. JSON files were validated.
+
+What the built-in installer relies on, and where each part comes from:
+
+- Apple's rule that an install manifest must be served over HTTPS with a certificate the
+  device trusts, and that a TLS server certificate may be valid for at most 825 days
+  ([Apple: certificate requirements](https://support.apple.com/en-us/103769)) — hence the
+  800-day leaf and the one-time CA profile.
+- The `itms-services` manifest format (`software-package`, `display-image`,
+  `full-size-image` plus bundle metadata) that iOS's installer is documented to accept.
+- The loopback-host certificate pattern: a name-constrained CA for a hostname that
+  resolves to `127.0.0.1`, which is the same approach the maintained kSign fork uses.
+
+Not verified: the app has not been compiled or run on a physical device in this
+environment, so the signing step, the trust profile and the hand-off are untested here.
+Everything after the tap is iOS's own installer, which either accepts the signature and
+installs or shows its reason for refusing.

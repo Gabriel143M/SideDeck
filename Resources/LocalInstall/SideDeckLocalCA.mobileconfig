@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadCertificateFileName</key>
+			<string>SideDeckLocalCA.cer</string>
+			<key>PayloadContent</key>
+			<data>MIIB7TCCAZSgAwIBAgIUPeHE76unaZlX46mUqQNS/Jmkcz8wCgYIKoZIzj0EAwIwPzEXMBUGA1UECgwOU2lkZURlY2sgTG9jYWwxJDAiBgNVBAMMG1NpZGVEZWNrIExvY2FsIEluc3RhbGxlciBDQTAeFw0yNjEyMDIwMzU1NTFaFw0zMTEyMDEwMzU1NTFaMD8xFzAVBgNVBAoMDlNpZGVEZWNrIExvY2FsMSQwIgYDVQQDDBtTaWRlRGVjayBMb2NhbCBJbnN0YWxsZXIgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQcanNpfS2DHXWjPXLWpcqp/kgeLA6vSbuNfD12sJKzUnYgpKonNlevytjAC8dpPqNcSQ0utRq2IY3DHzDzR+m1o24wbDASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUPv64GcuBY4s4OIDVa/ra9Dz7mkIwJwYDVR0eAQH/BB0wG6AZMBeCFXNpZGVkZWNrLmJhY2tsb29wLmRldjAKBggqhkjOPQQDAgNHADBEAiBgUcC1cWU/pYOAYSsEjKlnviu0pt7rqdv/x4ZIvXJLQAIgdP8SsgWw6UbFd8RHe+gOkhFduLG0c/PpwKQu2R0il0M=</data>
+			<key>PayloadDescription</key>
+			<string>Lets SideDeck serve installs to this iPhone from a local HTTPS address. It cannot sign apps and is not related to your Apple certificate.</string>
+			<key>PayloadDisplayName</key>
+			<string>SideDeck Local Installer CA</string>
+			<key>PayloadIdentifier</key>
+			<string>com.sidedeck.localinstaller.ca</string>
+			<key>PayloadType</key>
+			<string>com.apple.security.root</string>
+			<key>PayloadUUID</key>
+			<string>f2638654-d809-8ddd-19af-71223f5ef77c</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Required once for SideDeck to install apps on this device without another app.</string>
+	<key>PayloadDisplayName</key>
+	<string>SideDeck Local Installer</string>
+	<key>PayloadIdentifier</key>
+	<string>com.sidedeck.localinstaller</string>
+	<key>PayloadOrganization</key>
+	<string>SideDeck</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>ca87bd56-38a0-d325-052a-cfc987d69fea</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

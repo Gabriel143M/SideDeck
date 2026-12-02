@@ -11,6 +11,9 @@ Payload/
 SideDeck.xcodeproj/
 Supporting/Info.plist
 
+# Local PKI: the CA private key must never be committed
+.pki/
+
 # macOS
 .DS_Store
 
