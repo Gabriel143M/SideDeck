@@ -48,7 +48,8 @@ that should receive it.
 
 All three are chosen in **Settings ▸ Install engine** and drive every Install button in the
 app. kSign is pre-selected on first launch, and an install that predates it is moved to
-kSign once.
+kSign once. The first launch also opens a one-screen note that recommends kSign and
+explains why; it appears once and can be dismissed without changing anything.
 
 ## Get the .ipa (no Mac needed)
 

@@ -66,6 +66,8 @@ final class StoreModel: ObservableObject {
     @Published var autoUpdateWithKSign = true
     /// The release already opened in kSign, so a launch doesn't reopen it.
     @Published var autoUpdateOfferedVersion: String?
+    /// The first-launch kSign recommendation has been shown.
+    @Published private(set) var hasSeenEngineRecommendation = false
     @Published private(set) var isRefreshing = false
     @Published var lastError: String?
 
@@ -81,6 +83,7 @@ final class StoreModel: ObservableObject {
         var defaultedToKSign: Bool?
         var autoUpdateWithKSign: Bool?
         var autoUpdateOfferedVersion: String?
+        var recommendedKSign: Bool?
     }
 
     // MARK: Lifecycle
@@ -232,6 +235,12 @@ final class StoreModel: ObservableObject {
         save()
     }
 
+    /// The first-launch recommendation is shown once, then never again.
+    func markEngineRecommendationSeen() {
+        hasSeenEngineRecommendation = true
+        save()
+    }
+
     // MARK: Derived data
 
     /// Every app from every source, de-duplicated by bundle identifier.
@@ -325,6 +334,7 @@ final class StoreModel: ObservableObject {
         didSeedEntries = state.seeded ?? !state.entries.isEmpty
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
+        hasSeenEngineRecommendation = state.recommendedKSign ?? false
     }
 
     private func save() {
@@ -334,7 +344,8 @@ final class StoreModel: ObservableObject {
                                    seeded: didSeedEntries,
                                    defaultedToKSign: true,
                                    autoUpdateWithKSign: autoUpdateWithKSign,
-                                   autoUpdateOfferedVersion: autoUpdateOfferedVersion)
+                                   autoUpdateOfferedVersion: autoUpdateOfferedVersion,
+                                   recommendedKSign: hasSeenEngineRecommendation)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

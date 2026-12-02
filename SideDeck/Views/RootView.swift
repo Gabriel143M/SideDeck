@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
     @State private var tab: Tab = .browse
+    @State private var showRecommendation = false
 
     enum Tab: Hashable {
         case browse, launcher, sources, settings
@@ -30,7 +31,16 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .tint(Theme.accent)
-        .task { await updates.checkIfNeeded() }
+        .task {
+            if !store.hasSeenEngineRecommendation {
+                showRecommendation = true
+            }
+            await updates.checkIfNeeded()
+        }
+        .fullScreenCover(isPresented: $showRecommendation) {
+            EngineRecommendationView { showRecommendation = false }
+                .environmentObject(store)
+        }
         .onChange(of: updates.availableUpdate) { info in
             guard let info, store.autoUpdateWithKSign, store.installTarget == .kSign,
                   store.autoUpdateOfferedVersion != info.version else { return }
