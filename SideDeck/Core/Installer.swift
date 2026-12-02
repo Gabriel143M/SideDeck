@@ -48,7 +48,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
         case .kSign:
-            return "Recommended. SideDeck opens kSign with the download link — kSign fetches the build and signs it with your certificate, so there's no three-app limit."
+            return "SideDeck opens kSign with the download link — kSign fetches the build and signs it with your certificate. Only needed if you'd rather not import your certificate into SideDeck."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:

@@ -243,13 +243,20 @@ final class InstallController: ObservableObject {
         }
     }
 
-    /// Launch-time update with kSign: open kSign at the new build, which it then
-    /// downloads and signs. Signing itself is still one tap inside kSign — iOS
-    /// gives an app no way to press another app's buttons.
+    /// Launch-time update. With SideDeck's own signer the new build is signed
+    /// and installed over this copy with nothing else involved; with kSign the
+    /// build is handed over and kSign opens its sign screen.
     @discardableResult
     func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
+        guard busyLabel == nil, share == nil else { return false }
+
+        if target.isNative {
+            guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
+            directInstall(url: url, name: "SideDeck-\(info.version)")
+            return true
+        }
+
         guard target == .kSign,
-              busyLabel == nil, share == nil,
               let link = Installer.installURL(ipa: info.ipaURL, target: .kSign) else { return false }
         return Installer.open(link)
     }

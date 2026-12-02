@@ -61,13 +61,16 @@ final class StoreModel: ObservableObject {
 
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
-    @Published var installTarget: InstallTarget = .kSign
+    @Published var installTarget: InstallTarget = .sideDeck
     /// Hand new releases straight to kSign instead of waiting for a tap.
     @Published var autoUpdateWithKSign = true
     /// The release already opened in kSign, so a launch doesn't reopen it.
     @Published var autoUpdateOfferedVersion: String?
-    /// The first-launch kSign recommendation has been shown.
+    /// The first-launch engine recommendation has been shown.
     @Published private(set) var hasSeenEngineRecommendation = false
+    /// An earlier install was moved onto SideDeck's own signer once a
+    /// certificate was imported, so a later choice of kSign sticks.
+    @Published private(set) var hasAdoptedNativeInstall = false
     @Published private(set) var isRefreshing = false
     @Published var lastError: String?
 
@@ -84,6 +87,7 @@ final class StoreModel: ObservableObject {
         var autoUpdateWithKSign: Bool?
         var autoUpdateOfferedVersion: String?
         var recommendedKSign: Bool?
+        var adoptedNative: Bool?
     }
 
     // MARK: Lifecycle
@@ -221,6 +225,9 @@ final class StoreModel: ObservableObject {
 
     func setInstallTarget(_ target: InstallTarget) {
         installTarget = target
+        // Picking an engine by hand settles it: the one-time move to SideDeck's
+        // own signer never overrides that later.
+        hasAdoptedNativeInstall = true
         save()
     }
 
@@ -232,6 +239,15 @@ final class StoreModel: ObservableObject {
     /// Remembers that this release was already opened in kSign.
     func markAutoUpdateOffered(_ version: String) {
         autoUpdateOfferedVersion = version
+        save()
+    }
+
+    /// Moves a copy that was set up for kSign onto SideDeck's own installer. It
+    /// runs once, only when a certificate has been imported, so installing and
+    /// updating never needs kSign again.
+    func adoptNativeInstall() {
+        hasAdoptedNativeInstall = true
+        installTarget = .sideDeck
         save()
     }
 
@@ -335,6 +351,7 @@ final class StoreModel: ObservableObject {
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
         hasSeenEngineRecommendation = state.recommendedKSign ?? false
+        hasAdoptedNativeInstall = state.adoptedNative ?? false
     }
 
     private func save() {
@@ -345,7 +362,8 @@ final class StoreModel: ObservableObject {
                                    defaultedToKSign: true,
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,
-                                   recommendedKSign: hasSeenEngineRecommendation)
+                                   recommendedKSign: hasSeenEngineRecommendation,
+                                   adoptedNative: hasAdoptedNativeInstall)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

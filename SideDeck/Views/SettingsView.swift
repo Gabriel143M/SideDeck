@@ -81,7 +81,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Update automatically with kSign", isOn: Binding(
+                    Toggle("Install updates automatically", isOn: Binding(
                         get: { store.autoUpdateWithKSign },
                         set: { store.setAutoUpdate($0) }
                     ))
@@ -134,7 +134,11 @@ struct SettingsView: View {
                 } header: {
                     Text("Updates")
                 } footer: {
-                    Text("Automatic updates open kSign as soon as a newer release exists: kSign downloads it and opens the sign screen, so you tap Sign & Install and it replaces this copy. Signing is still in kSign, because iOS gives an app no way to press another app's buttons.")
+                    if store.installTarget.isNative {
+                        Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
+                    } else {
+                        Text("Automatic updates open \(store.installTarget.title) as soon as a newer release exists: it downloads the build and opens its sign screen, so you tap Sign & Install and it replaces this copy. Signing stays in \(store.installTarget.title), because iOS gives an app no way to press another app's buttons.")
+                    }
                 }
 
                 Section("About") {
@@ -161,7 +165,7 @@ struct SettingsView: View {
     private func label(for target: InstallTarget) -> String {
         switch target {
         case .sideDeck: return "SideDeck (built in)"
-        case .kSign: return "kSign (Recommended)"
+        case .kSign: return "kSign"
         default: return target.title
         }
     }

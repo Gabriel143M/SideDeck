@@ -58,6 +58,13 @@ final class LocalInstallService: ObservableObject {
 
     var safariURL: URL? { safariFallback }
 
+    /// True while the package being installed is a newer copy of SideDeck
+    /// itself, which iOS swaps in place of the running app.
+    var isSelfUpdate: Bool {
+        guard let package else { return false }
+        return package.bundleIdentifier == Bundle.main.bundleIdentifier
+    }
+
     // MARK: Installing
 
     func install(_ package: SignedPackage) async throws {

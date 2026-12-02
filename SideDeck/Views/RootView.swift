@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
     @EnvironmentObject private var local: LocalInstallService
+    @EnvironmentObject private var signing: SigningStore
     @State private var tab: Tab = .browse
     @State private var showRecommendation = false
 
@@ -33,6 +34,12 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .task {
+            // An install that was set up for kSign moves onto SideDeck's own
+            // signer the first time a certificate is present, so updating no
+            // longer goes through another app.
+            if signing.isReady, !store.hasAdoptedNativeInstall, store.installTarget != .sideDeck {
+                store.adoptNativeInstall()
+            }
             if !store.hasSeenEngineRecommendation {
                 showRecommendation = true
             }
@@ -43,7 +50,7 @@ struct RootView: View {
                 .environmentObject(store)
         }
         .onChange(of: updates.availableUpdate) { info in
-            guard let info, store.autoUpdateWithKSign, store.installTarget == .kSign,
+            guard let info, store.autoUpdateWithKSign,
                   store.autoUpdateOfferedVersion != info.version else { return }
             if installer.autoUpdate(info, target: store.installTarget) {
                 store.markAutoUpdateOffered(info.version)
@@ -163,6 +170,9 @@ private struct LocalInstallCard: View {
         case .preparing:
             return "Keep SideDeck open."
         case .waiting:
+            if local.isSelfUpdate {
+                return "SideDeck signs and installs the update itself, then closes and reopens. Keep it open until then."
+            }
             return "Keep SideDeck open. If nothing appears, tap “Open in Safari instead”. Tap Done only once the install has finished."
         case .failed(let message):
             return message
@@ -176,4 +186,5 @@ private struct LocalInstallCard: View {
         .environmentObject(InstallController(signing: SigningStore(), local: LocalInstallService()))
         .environmentObject(UpdateChecker())
         .environmentObject(LocalInstallService())
+        .environmentObject(SigningStore())
 }

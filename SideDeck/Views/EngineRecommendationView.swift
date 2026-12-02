@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Shown once, the first time SideDeck runs. Signing with your own certificate
-/// in kSign has no free-certificate three-app cap, and it is the only engine
-/// SideDeck can hand a download to without a share sheet, so it is recommended.
+/// Shown once, the first time SideDeck runs. SideDeck's own signer installs
+/// straight to the Home Screen with no other app and no free-certificate
+/// three-app cap, so it is what the app points at first.
 struct EngineRecommendationView: View {
     @EnvironmentObject private var store: StoreModel
     let onFinish: () -> Void
@@ -22,10 +22,10 @@ struct EngineRecommendationView: View {
             .shadow(color: Theme.accent.opacity(0.35), radius: 18, y: 8)
 
             VStack(spacing: 10) {
-                Text("We recommend kSign")
+                Text("Install straight from SideDeck")
                     .font(.title2.weight(.bold))
 
-                Text("kSign signs with your own certificate, so the free-certificate three-app limit doesn't apply. It's also the one engine SideDeck can send a build straight to, so downloads open in kSign with no importing.")
+                Text("Import the certificate and profile you already sign with in Settings ▸ Signing, and SideDeck signs every app and update itself and hands it to iOS — nothing lands on the Home Screen through another app. One trust profile for SideDeck's local certificate is all it needs, and you're set for good.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -35,11 +35,11 @@ struct EngineRecommendationView: View {
             VStack(spacing: 10) {
                 Button {
                     Haptics.tap()
-                    store.setInstallTarget(.kSign)
+                    store.setInstallTarget(.sideDeck)
                     store.markEngineRecommendationSeen()
                     onFinish()
                 } label: {
-                    Text("Use kSign (Recommended)")
+                    Text("Got it")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
@@ -47,22 +47,17 @@ struct EngineRecommendationView: View {
                         .foregroundStyle(.white)
                 }
 
-                if store.installTarget == .kSign {
-                    Text("kSign is already selected.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Button {
-                        store.markEngineRecommendationSeen()
-                        onFinish()
-                    } label: {
-                        Text("Keep \(store.installTarget.title)")
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .foregroundStyle(.secondary)
+                Button {
+                    store.setInstallTarget(.kSign)
+                    store.markEngineRecommendationSeen()
+                    onFinish()
+                } label: {
+                    Text("Use kSign instead")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
                 }
+                .foregroundStyle(.secondary)
 
                 Text("You can change this any time in Settings → Install engine.")
                     .font(.caption)

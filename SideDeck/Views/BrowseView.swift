@@ -89,7 +89,9 @@ struct BrowseView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("SideDeck \(info.version) is ready")
                     .font(.subheadline.weight(.semibold))
-                Text("Updates in place — SideDeck fetches it and opens your signer.")
+                Text(store.installTarget.isNative
+                     ? "Updates in place — SideDeck signs and installs it itself."
+                     : "Updates in place — SideDeck fetches it and opens your signer.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
