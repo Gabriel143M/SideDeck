@@ -29,7 +29,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     var takesDownloadedFile: Bool {
         switch self {
         case .esign, .liveContainer: return true
-        case .sideStore, .altStore, .browser: return false
+        case .kSign, .sideStore, .altStore, .browser: return false
         }
     }
 
