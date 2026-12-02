@@ -109,6 +109,57 @@ struct StoreApp: Codable, Hashable {
     var size: Double?
     var beta: Bool?
 
+    enum CodingKeys: String, CodingKey {
+        case name
+        case bundleIdentifier
+        case developerName
+        case subtitle
+        case localizedDescription
+        case iconURL
+        case tintColor
+        case category
+        case screenshots
+        case screenshotURLs
+        case versions
+        case downloadURL
+        case size
+        case beta
+    }
+
+    /// Decoded field by field, because real sources break the format in ways a
+    /// strict `Codable` decode rejects wholesale. AltStore's own source sends a
+    /// dictionary where `screenshots` should be an array, and one such field
+    /// used to make the whole source unreadable.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        name = try container.decode(String.self, forKey: .name)
+        bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
+        developerName = try? container.decodeIfPresent(String.self, forKey: .developerName)
+        subtitle = try? container.decodeIfPresent(String.self, forKey: .subtitle)
+        localizedDescription = try? container.decodeIfPresent(String.self, forKey: .localizedDescription)
+        iconURL = try? container.decodeIfPresent(String.self, forKey: .iconURL)
+        tintColor = try? container.decodeIfPresent(String.self, forKey: .tintColor)
+        category = try? container.decodeIfPresent(String.self, forKey: .category)
+
+        // Newer documents use `screenshotURLs`; anything that isn't a plain
+        // array of strings is dropped rather than failing the app.
+        screenshots = (try? container.decodeIfPresent([String].self, forKey: .screenshotURLs))
+            ?? (try? container.decodeIfPresent([String].self, forKey: .screenshots))
+
+        versions = try? container.decodeIfPresent([StoreVersion].self, forKey: .versions)
+        downloadURL = try? container.decodeIfPresent(String.self, forKey: .downloadURL)
+        beta = try? container.decodeIfPresent(Bool.self, forKey: .beta)
+
+        if let number = try? container.decodeIfPresent(Double.self, forKey: .size) {
+            size = number
+        } else if let text = try? container.decodeIfPresent(String.self, forKey: .size) {
+            size = Double(text)
+        } else {
+            size = nil
+        }
+    }
+
     var latestVersion: StoreVersion? { versions?.first }
 
     /// The IPA this listing should install.

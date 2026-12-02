@@ -5,6 +5,7 @@ struct BrowseView: View {
     @EnvironmentObject private var store: StoreModel
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
+    @EnvironmentObject private var signing: SigningStore
     @State private var query = ""
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 18)]
@@ -63,7 +64,9 @@ struct BrowseView: View {
 
                 ForEach(sections) { section in
                     VStack(alignment: .leading, spacing: 14) {
-                        SectionHeader(title: section.title, subtitle: section.subtitle)
+                        SectionHeader(title: section.title,
+                                      subtitle: section.subtitle,
+                                      symbol: AppCategory(rawValue: section.id)?.symbol)
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 22) {
                             ForEach(section.apps) { hit in
                                 NavigationLink(value: hit) {
@@ -89,8 +92,8 @@ struct BrowseView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("SideDeck \(info.version) is ready")
                     .font(.subheadline.weight(.semibold))
-                Text(store.installTarget.isNative
-                     ? "Updates in place — SideDeck signs and installs it itself."
+                Text(signing.isReady
+                     ? "In place — SideDeck signs and installs it itself."
                      : "Updates in place — SideDeck fetches it and opens your signer.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

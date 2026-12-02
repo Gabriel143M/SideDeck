@@ -27,7 +27,7 @@ struct RecommendedSource: Identifiable, Hashable {
             name: "Kevin's Legit GitHub Sideload",
             url: "https://kb01111.github.io/Sideload-Sources/source.json",
             note: "First-party GitHub release IPAs, explicitly no re-uploads",
-            appCount: 37
+            appCount: 38
         ),
         RecommendedSource(
             name: "SideStore Team Picks",
@@ -42,10 +42,22 @@ struct RecommendedSource: Identifiable, Hashable {
             appCount: 6
         ),
         RecommendedSource(
+            name: "Cizzuk",
+            url: "https://i.cizzuk.net/altstore/source.pal.json",
+            note: "CSE, Deflector and other utilities by the same developer",
+            appCount: 6
+        ),
+        RecommendedSource(
             name: "Provenance",
             url: "https://provenance-emu.com/apps.json",
             note: "Multi-system emulator, stable and beta channels",
             appCount: 4
+        ),
+        RecommendedSource(
+            name: "Framasoft",
+            url: "https://altstore.framasoft.org/source.json",
+            note: "PeerTube and the rest of Framasoft's federated apps",
+            appCount: 2
         ),
         RecommendedSource(
             name: "UTM",
@@ -128,7 +140,7 @@ struct RecommendedSource: Identifiable, Hashable {
         RecommendedSource(
             name: "kSign",
             url: "https://raw.githubusercontent.com/Nyasami/Ksign/refs/heads/main/repo.json",
-            note: "The signer SideDeck recommends, straight from its developer",
+            note: "kSign builds, straight from its developer",
             appCount: 1
         ),
         RecommendedSource(
@@ -142,18 +154,6 @@ struct RecommendedSource: Identifiable, Hashable {
             url: "https://raw.githubusercontent.com/Auties00/Artemis/refs/heads/main/source.json",
             note: "Open-source Reddit client from its own repository",
             appCount: 1
-        ),
-        RecommendedSource(
-            name: "Framasoft",
-            url: "https://altstore.framasoft.org/source.json",
-            note: "PeerTube and the rest of Framasoft's federated apps",
-            appCount: 2
-        ),
-        RecommendedSource(
-            name: "Cizzuk",
-            url: "https://i.cizzuk.net/altstore/source.pal.json",
-            note: "CSE, Deflector and other utilities by the same developer",
-            appCount: 6
         ),
         RecommendedSource(
             name: "iPhanpy",

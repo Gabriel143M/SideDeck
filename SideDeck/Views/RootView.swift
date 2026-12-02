@@ -5,7 +5,6 @@ struct RootView: View {
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
     @EnvironmentObject private var local: LocalInstallService
-    @EnvironmentObject private var signing: SigningStore
     @State private var tab: Tab = .browse
     @State private var showRecommendation = false
 
@@ -34,12 +33,6 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .task {
-            // An install that was set up for kSign moves onto SideDeck's own
-            // signer the first time a certificate is present, so updating no
-            // longer goes through another app.
-            if signing.isReady, !store.hasAdoptedNativeInstall, store.installTarget != .sideDeck {
-                store.adoptNativeInstall()
-            }
             if !store.hasSeenEngineRecommendation {
                 showRecommendation = true
             }
@@ -186,5 +179,4 @@ private struct LocalInstallCard: View {
         .environmentObject(InstallController(signing: SigningStore(), local: LocalInstallService()))
         .environmentObject(UpdateChecker())
         .environmentObject(LocalInstallService())
-        .environmentObject(SigningStore())
 }

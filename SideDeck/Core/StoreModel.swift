@@ -21,7 +21,7 @@ struct AppHit: Identifiable, Hashable {
 }
 
 struct SourceSection: Identifiable {
-    var id: UUID
+    var id: String
     var title: String
     var subtitle: String?
     var apps: [AppHit]
@@ -49,28 +49,28 @@ final class StoreModel: ObservableObject {
     /// SideStore's own curated source — verified live, ~40 emulators, games and utilities.
     static let defaultSourceURL = "https://community-apps.sidestore.io/sidecommunity.json"
 
-    /// Seeded on first launch so Browse is already full with no setup. All four
-    /// answered with a valid AltSource document on 1 December 2026, and every app
-    /// in them is built and published by its own developer.
-    static let defaultSourceURLs: [String] = [
-        "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
-        "https://kb01111.github.io/Sideload-Sources/source.json",
-        defaultSourceURL,
-        "https://apps.altstore.io"
-    ]
+    /// Seeded on first launch so Browse is already full with no setup. Every
+    /// recommendation is seeded, not just the four biggest: they all answered
+    /// with a valid document on 2 December 2026, and every app in them is built
+    /// and published by its own developer.
+    static var defaultSourceURLs: [String] { RecommendedSource.all.map(\.url) }
+
+    /// Bumped whenever new sources should be added to an existing install.
+    static let sourceSeedVersion = 2
 
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
-    @Published var installTarget: InstallTarget = .sideDeck
+    /// The engine for other apps. kSign is the default, because most people
+    /// already keep their certificate there; SideDeck's own updates never use it.
+    @Published var installTarget: InstallTarget = .kSign
     /// Hand new releases straight to kSign instead of waiting for a tap.
     @Published var autoUpdateWithKSign = true
     /// The release already opened in kSign, so a launch doesn't reopen it.
     @Published var autoUpdateOfferedVersion: String?
     /// The first-launch engine recommendation has been shown.
     @Published private(set) var hasSeenEngineRecommendation = false
-    /// An earlier install was moved onto SideDeck's own signer once a
-    /// certificate was imported, so a later choice of kSign sticks.
-    @Published private(set) var hasAdoptedNativeInstall = false
+    /// Which set of default sources this install has been seeded with.
+    @Published private(set) var sourceSeedVersion = 0
     @Published private(set) var isRefreshing = false
     @Published var lastError: String?
 
@@ -87,7 +87,7 @@ final class StoreModel: ObservableObject {
         var autoUpdateWithKSign: Bool?
         var autoUpdateOfferedVersion: String?
         var recommendedKSign: Bool?
-        var adoptedNative: Bool?
+        var sourceSeedVersion: Int?
     }
 
     // MARK: Lifecycle
@@ -116,6 +116,15 @@ final class StoreModel: ObservableObject {
             sources = Self.defaultSourceURLs.map {
                 SourceRecord(id: UUID(), url: $0, cached: nil, updatedAt: nil, lastError: nil)
             }
+            sourceSeedVersion = Self.sourceSeedVersion
+        } else if sourceSeedVersion < Self.sourceSeedVersion {
+            // Existing installs get the new recommendations once, so an update
+            // doesn't leave anyone with the four sources 1.7 shipped.
+            let known = Set(sources.map { Self.normalised($0.url) })
+            for url in Self.defaultSourceURLs where !known.contains(Self.normalised(url)) {
+                sources.append(SourceRecord(id: UUID(), url: url, cached: nil, updatedAt: nil, lastError: nil))
+            }
+            sourceSeedVersion = Self.sourceSeedVersion
         }
         save()
 
@@ -136,9 +145,40 @@ final class StoreModel: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
 
-        for record in sources {
-            await fetch(recordID: record.id)
+        // Twenty-odd sources in sequence would take half a minute; every request
+        // is independent, so they all go out at once and land back here.
+        let pending = sources.compactMap { record -> (UUID, URL)? in
+            guard let url = URL(string: record.url) else { return nil }
+            return (record.id, url)
         }
+
+        let results = await withTaskGroup(of: (UUID, AltSource?, String?).self) { group in
+            for (id, url) in pending {
+                group.addTask {
+                    let loaded = await StoreModel.load(from: url)
+                    return (id, loaded.source, loaded.failure)
+                }
+            }
+            var collected: [(UUID, AltSource?, String?)] = []
+            for await result in group { collected.append(result) }
+            return collected
+        }
+
+        var firstFailure: String?
+        for (id, source, failure) in results {
+            guard let index = sources.firstIndex(where: { $0.id == id }) else { continue }
+            if let source {
+                sources[index].cached = source
+                sources[index].updatedAt = Date()
+                sources[index].lastError = nil
+            } else {
+                let reason = failure ?? StoreError.notASource.localizedDescription
+                sources[index].lastError = reason
+                firstFailure = firstFailure ?? "Couldn't load \(sources[index].url) — \(reason)"
+            }
+        }
+        if let firstFailure { lastError = firstFailure }
+        save()
     }
 
     @MainActor
@@ -146,19 +186,19 @@ final class StoreModel: ObservableObject {
         guard let current = sources.first(where: { $0.id == recordID }),
               let url = URL(string: current.url) else { return }
 
-        let result = await download(from: url)
+        let loaded = await Self.load(from: url)
 
         // The list may have changed while the request was in flight.
         guard let index = sources.firstIndex(where: { $0.id == recordID }) else { return }
 
-        switch result {
-        case .success(let source):
+        if let source = loaded.source {
             sources[index].cached = source
             sources[index].updatedAt = Date()
             sources[index].lastError = nil
-        case .failure(let error):
-            sources[index].lastError = error.localizedDescription
-            lastError = "Couldn't load \(sources[index].url) — \(error.localizedDescription)"
+        } else {
+            let reason = loaded.failure ?? StoreError.notASource.localizedDescription
+            sources[index].lastError = reason
+            lastError = "Couldn't load \(sources[index].url) — \(reason)"
         }
         save()
     }
@@ -225,9 +265,6 @@ final class StoreModel: ObservableObject {
 
     func setInstallTarget(_ target: InstallTarget) {
         installTarget = target
-        // Picking an engine by hand settles it: the one-time move to SideDeck's
-        // own signer never overrides that later.
-        hasAdoptedNativeInstall = true
         save()
     }
 
@@ -239,15 +276,6 @@ final class StoreModel: ObservableObject {
     /// Remembers that this release was already opened in kSign.
     func markAutoUpdateOffered(_ version: String) {
         autoUpdateOfferedVersion = version
-        save()
-    }
-
-    /// Moves a copy that was set up for kSign onto SideDeck's own installer. It
-    /// runs once, only when a certificate has been imported, so installing and
-    /// updating never needs kSign again.
-    func adoptNativeInstall() {
-        hasAdoptedNativeInstall = true
-        installTarget = .sideDeck
         save()
     }
 
@@ -289,19 +317,32 @@ final class StoreModel: ObservableObject {
         return hits
     }
 
+    /// Every app grouped by what it is, not by which repository it came from.
+    /// Categories keep a fixed order, and the apps inside each one are sorted
+    /// by name, so a listing never jumps around between refreshes.
     func sections(matching query: String) -> [SourceSection] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filtered = allApps.filter { $0.app.matches(trimmed) }
+        let grouped = Dictionary(grouping: filtered) { $0.app.resolvedCategory }
 
-        return sources.compactMap { record -> SourceSection? in
-            guard let source = record.cached else { return nil }
-            let apps = source.appList
-                .filter { $0.matches(trimmed) }
-                .map { AppHit(sourceID: record.id, sourceName: source.name, app: $0) }
-                .sorted { $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending }
-
-            guard !apps.isEmpty else { return nil }
-            return SourceSection(id: record.id, title: source.name, subtitle: source.subtitle, apps: apps)
+        return AppCategory.allCases.compactMap { category in
+            guard let apps = grouped[category], !apps.isEmpty else { return nil }
+            return SourceSection(id: category.rawValue,
+                                 title: category.title,
+                                 subtitle: apps.count == 1 ? "1 app" : "\(apps.count) apps",
+                                 apps: apps.sorted {
+                                     $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending
+                                 })
         }
+    }
+
+    /// "https://example.com/source.json" — comparable regardless of a trailing
+    /// slash or the scheme being written out.
+    static func normalised(_ raw: String) -> String {
+        var text = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.contains("://") { text = "https://" + text }
+        while text.hasSuffix("/") { text.removeLast() }
+        return text
     }
 
     var cachedAppCount: Int { allApps.count }
@@ -312,7 +353,9 @@ final class StoreModel: ObservableObject {
 
     // MARK: Networking
 
-    private func download(from url: URL) async -> Result<AltSource, Error> {
+    /// Downloads and decodes one source document. Static so refresh requests
+    /// can run in parallel without touching the store from another task.
+    nonisolated private static func load(from url: URL) async -> (source: AltSource?, failure: String?) {
         do {
             var request = URLRequest(url: url)
             request.timeoutInterval = 30
@@ -322,14 +365,14 @@ final class StoreModel: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: request)
 
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return .failure(StoreError.badStatus(http.statusCode))
+                return (nil, StoreError.badStatus(http.statusCode).localizedDescription)
             }
             guard let source = try? JSONDecoder().decode(AltSource.self, from: data) else {
-                return .failure(StoreError.notASource)
+                return (nil, StoreError.notASource.localizedDescription)
             }
-            return .success(source)
+            return (source, nil)
         } catch {
-            return .failure(error)
+            return (nil, error.localizedDescription)
         }
     }
 
@@ -351,7 +394,7 @@ final class StoreModel: ObservableObject {
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
         hasSeenEngineRecommendation = state.recommendedKSign ?? false
-        hasAdoptedNativeInstall = state.adoptedNative ?? false
+        sourceSeedVersion = state.sourceSeedVersion ?? 0
     }
 
     private func save() {
@@ -363,7 +406,7 @@ final class StoreModel: ObservableObject {
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,
                                    recommendedKSign: hasSeenEngineRecommendation,
-                                   adoptedNative: hasAdoptedNativeInstall)
+                                   sourceSeedVersion: sourceSeedVersion)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

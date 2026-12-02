@@ -206,7 +206,9 @@ final class InstallController: ObservableObject {
         }
         guard busyLabel == nil, share == nil else { return }
 
-        if target.isNative {
+        // SideDeck's own release always installs itself when a certificate is
+        // imported, whatever engine is set for other apps.
+        if target.isNative || signing.credentials != nil {
             directInstall(url: url, name: "SideDeck-\(info.version)")
             return
         }
@@ -250,7 +252,8 @@ final class InstallController: ObservableObject {
     func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
         guard busyLabel == nil, share == nil else { return false }
 
-        if target.isNative {
+        // A newer SideDeck installs itself, so an update never leaves the app.
+        if target.isNative || signing.credentials != nil {
             guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
             directInstall(url: url, name: "SideDeck-\(info.version)")
             return true

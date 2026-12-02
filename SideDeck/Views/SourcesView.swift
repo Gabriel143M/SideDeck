@@ -105,7 +105,7 @@ struct SourcesView: View {
                 } header: {
                     Text("Learn more")
                 } footer: {
-                    Text("SideDeck only displays what a source publishes. It never signs or installs apps itself.")
+                    Text("SideDeck only displays what a source publishes. With a certificate imported it signs and installs those builds itself; otherwise it hands them to the engine you picked.")
                 }
             }
             .navigationTitle("Sources")

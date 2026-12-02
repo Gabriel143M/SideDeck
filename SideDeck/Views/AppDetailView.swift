@@ -105,7 +105,7 @@ struct AppDetailView: View {
             Divider()
             InfoRow(label: "Minimum iOS", value: hit.app.minOSVersion ?? "—")
             Divider()
-            InfoRow(label: "Category", value: hit.app.category?.capitalized ?? "—")
+            InfoRow(label: "Category", value: hit.app.resolvedCategory.title)
             Divider()
             InfoRow(label: "Bundle ID", value: hit.app.bundleIdentifier)
         }

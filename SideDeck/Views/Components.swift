@@ -10,7 +10,7 @@ struct IconView: View {
 
     var body: some View {
         ZStack {
-            if let resolved = webURL(url) {
+            if let resolved = displayURL {
                 AsyncImage(url: resolved) { phase in
                     if let image = phase.image {
                         image
@@ -30,6 +30,13 @@ struct IconView: View {
             RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
         )
+    }
+
+    /// Developer avatars are photographs of people, not app icons, so those
+    /// URLs are dropped and the tile below is drawn instead.
+    private var displayURL: URL? {
+        guard let url, !AppIconPolicy.isPersonalPhoto(url) else { return nil }
+        return webURL(url)
     }
 
     private var placeholder: some View {
@@ -138,11 +145,19 @@ struct LauncherTile: View {
 struct SectionHeader: View {
     let title: String
     var subtitle: String?
+    var symbol: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.title3.weight(.bold))
+            HStack(spacing: 8) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+                Text(title)
+                    .font(.title3.weight(.bold))
+            }
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.caption)

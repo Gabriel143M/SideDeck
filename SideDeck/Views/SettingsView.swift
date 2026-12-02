@@ -8,26 +8,42 @@ struct SettingsView: View {
 
     @State private var ipaLink = ""
     @State private var note: String?
+    @State private var showTutorial = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Install with", selection: Binding(
-                        get: { store.installTarget },
-                        set: { store.setInstallTarget($0) }
-                    )) {
-                        ForEach(InstallTarget.allCases) { target in
-                            Text(label(for: target)).tag(target)
+                    Toggle("Install other apps with kSign", isOn: Binding(
+                        get: { store.installTarget == .kSign },
+                        set: { store.setInstallTarget($0 ? .kSign : .sideDeck) }
+                    ))
+
+                    if store.installTarget != .kSign {
+                        Picker("Install with", selection: Binding(
+                            get: { store.installTarget },
+                            set: { store.setInstallTarget($0) }
+                        )) {
+                            ForEach(InstallTarget.allCases) { target in
+                                Text(label(for: target)).tag(target)
+                            }
                         }
                     }
                 } header: {
                     Text("Install engine")
                 } footer: {
-                    Text(store.installTarget.detail)
+                    Text(store.installTarget == .kSign
+                         ? "Other apps open in kSign, which signs them with the certificate it holds. SideDeck's own updates never use it — they install themselves."
+                         : store.installTarget.detail)
                 }
 
                 Section {
+                    Button {
+                        showTutorial = true
+                    } label: {
+                        Label("Signing setup guide", systemImage: "list.number")
+                    }
+
                     NavigationLink {
                         SigningView()
                     } label: {
@@ -134,10 +150,10 @@ struct SettingsView: View {
                 } header: {
                     Text("Updates")
                 } footer: {
-                    if store.installTarget.isNative {
+                    if signing.isReady {
                         Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
                     } else {
-                        Text("Automatic updates open \(store.installTarget.title) as soon as a newer release exists: it downloads the build and opens its sign screen, so you tap Sign & Install and it replaces this copy. Signing stays in \(store.installTarget.title), because iOS gives an app no way to press another app's buttons.")
+                        Text("Automatic updates open \(store.installTarget.title) as soon as a newer release exists: it downloads the build and opens its sign screen, so you tap Sign & Install and it replaces this copy. Import your certificate in Settings ▸ Signing and SideDeck installs updates itself instead.")
                     }
                 }
 
@@ -151,6 +167,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .sheet(isPresented: $showTutorial) {
+                SigningTutorialView()
+            }
             .alert("SideDeck", isPresented: Binding(
                 get: { note != nil },
                 set: { if !$0 { note = nil } }

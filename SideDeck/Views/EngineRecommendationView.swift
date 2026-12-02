@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Shown once, the first time SideDeck runs. SideDeck's own signer installs
-/// straight to the Home Screen with no other app and no free-certificate
-/// three-app cap, so it is what the app points at first.
+/// Shown once, the first time SideDeck runs: what signing gets you, and the
+/// choice between kSign for other apps and SideDeck's own installer.
 struct EngineRecommendationView: View {
     @EnvironmentObject private var store: StoreModel
     let onFinish: () -> Void
+    @State private var showTutorial = false
 
     var body: some View {
         VStack(spacing: 22) {
@@ -22,10 +22,10 @@ struct EngineRecommendationView: View {
             .shadow(color: Theme.accent.opacity(0.35), radius: 18, y: 8)
 
             VStack(spacing: 10) {
-                Text("Install straight from SideDeck")
+                Text("Set signing up once")
                     .font(.title2.weight(.bold))
 
-                Text("Import the certificate and profile you already sign with in Settings ▸ Signing, and SideDeck signs every app and update itself and hands it to iOS — nothing lands on the Home Screen through another app. One trust profile for SideDeck's local certificate is all it needs, and you're set for good.")
+                Text("Import the certificate you already sign with in Settings ▸ Signing and every SideDeck update installs itself — no trip through kSign. Other apps keep opening in kSign by default; switch them to SideDeck whenever you want.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -35,7 +35,6 @@ struct EngineRecommendationView: View {
             VStack(spacing: 10) {
                 Button {
                     Haptics.tap()
-                    store.setInstallTarget(.sideDeck)
                     store.markEngineRecommendationSeen()
                     onFinish()
                 } label: {
@@ -48,16 +47,24 @@ struct EngineRecommendationView: View {
                 }
 
                 Button {
-                    store.setInstallTarget(.kSign)
+                    store.setInstallTarget(.sideDeck)
                     store.markEngineRecommendationSeen()
                     onFinish()
                 } label: {
-                    Text("Use kSign instead")
+                    Text("Install other apps with SideDeck too")
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                 }
                 .foregroundStyle(.secondary)
+
+                Button {
+                    Haptics.tap()
+                    showTutorial = true
+                } label: {
+                    Label("Show me the signing setup", systemImage: "list.number")
+                        .font(.footnote.weight(.medium))
+                }
 
                 Text("You can change this any time in Settings → Install engine.")
                     .font(.caption)
@@ -68,6 +75,9 @@ struct EngineRecommendationView: View {
         }
         .padding(24)
         .background(Color(.systemGroupedBackground))
+        .sheet(isPresented: $showTutorial) {
+            SigningTutorialView()
+        }
     }
 }
 
