@@ -163,7 +163,7 @@ private struct LocalInstallCard: View {
         case .preparing:
             return "Keep SideDeck open."
         case .waiting:
-            return "Keep SideDeck open. If nothing appears, tap “Open in Safari instead”."
+            return "Keep SideDeck open. If nothing appears, tap “Open in Safari instead”. Tap Done only once the install has finished."
         case .failed(let message):
             return message
         }

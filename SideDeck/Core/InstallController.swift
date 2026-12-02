@@ -132,7 +132,13 @@ final class InstallController: ObservableObject {
                 try await local.install(package)
             } catch {
                 busyLabel = nil
-                message = error.localizedDescription
+                // Once the install screen is up its own card carries the error,
+                // so the two never stack.
+                if local.isActive {
+                    local.fail(error.localizedDescription)
+                } else {
+                    message = error.localizedDescription
+                }
             }
         }
     }
