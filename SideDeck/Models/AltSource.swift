@@ -109,7 +109,10 @@ struct StoreApp: Codable, Hashable {
     var size: Double?
     var beta: Bool?
 
-    enum CodingKeys: String, CodingKey {
+    /// Decoding accepts an extra key (`screenshotURLs`) that has no stored
+    /// property, so it lives in its own enum: that keeps `encode(to:)`
+    /// synthesised from the properties alone.
+    private enum DecodingKeys: String, CodingKey {
         case name
         case bundleIdentifier
         case developerName
@@ -131,7 +134,7 @@ struct StoreApp: Codable, Hashable {
     /// dictionary where `screenshots` should be an array, and one such field
     /// used to make the whole source unreadable.
     init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
 
         name = try container.decode(String.self, forKey: .name)
         bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
