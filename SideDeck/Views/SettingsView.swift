@@ -14,34 +14,18 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Install other apps with kSign", isOn: Binding(
-                        get: { store.installTarget == .kSign },
-                        set: { store.setInstallTarget($0 ? .kSign : .sideDeck) }
-                    ))
-
-                    if store.installTarget != .kSign {
-                        Picker("Install with", selection: Binding(
-                            get: { store.installTarget },
-                            set: { store.setInstallTarget($0) }
-                        )) {
-                            ForEach(InstallTarget.allCases) { target in
-                                Text(label(for: target)).tag(target)
-                            }
-                        }
-                    }
+                    LabeledContent("Installs", value: "SideDeck")
                 } header: {
                     Text("Install engine")
                 } footer: {
-                    Text(store.installTarget == .kSign
-                         ? "Other apps open in kSign, which signs them with the certificate it holds. SideDeck's own updates never use it — they install themselves."
-                         : store.installTarget.detail)
+                    Text("Every app and every SideDeck update is downloaded, signed with your certificate and installed by SideDeck itself. kSign is never opened, and no other app is involved.")
                 }
 
                 Section {
                     Button {
                         showTutorial = true
                     } label: {
-                        Label("Signing setup guide", systemImage: "list.number")
+                        Label("Setup guide: signing & kSign", systemImage: "list.number")
                     }
 
                     NavigationLink {
@@ -70,7 +54,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Install any IPA")
                 } footer: {
-                    Text("Paste a direct .ipa link and SideDeck hands it to \(store.installTarget.title).")
+                    Text("Paste a direct .ipa link and SideDeck signs it with your certificate and installs it.")
                 }
 
                 Section("Launcher") {
@@ -153,7 +137,7 @@ struct SettingsView: View {
                     if signing.isReady {
                         Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
                     } else {
-                        Text("Automatic updates open \(store.installTarget.title) as soon as a newer release exists: it downloads the build and opens its sign screen, so you tap Sign & Install and it replaces this copy. Import your certificate in Settings ▸ Signing and SideDeck installs updates itself instead.")
+                        Text("Automatic updates need your certificate: import it in Settings ▸ Signing and SideDeck will sign each new release and install it over this copy by itself.")
                     }
                 }
 

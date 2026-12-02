@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Shown once, the first time SideDeck runs: what signing gets you, and the
-/// choice between kSign for other apps and SideDeck's own installer.
+/// walkthrough that puts the certificate in SideDeck.
 struct EngineRecommendationView: View {
     @EnvironmentObject private var store: StoreModel
     let onFinish: () -> Void
@@ -25,7 +25,7 @@ struct EngineRecommendationView: View {
                 Text("Set signing up once")
                     .font(.title2.weight(.bold))
 
-                Text("Import the certificate you already sign with in Settings ▸ Signing and every SideDeck update installs itself — no trip through kSign. Other apps keep opening in kSign by default; switch them to SideDeck whenever you want.")
+                Text("Import the certificate you already sign with and SideDeck installs every app and update itself, straight to the Home Screen. kSign is never opened — you only need its builds if you want to check your certificate elsewhere.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -47,24 +47,15 @@ struct EngineRecommendationView: View {
                 }
 
                 Button {
-                    store.setInstallTarget(.sideDeck)
-                    store.markEngineRecommendationSeen()
-                    onFinish()
+                    Haptics.tap()
+                    showTutorial = true
                 } label: {
-                    Text("Install other apps with SideDeck too")
+                    Text("Show me the setup")
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                 }
                 .foregroundStyle(.secondary)
-
-                Button {
-                    Haptics.tap()
-                    showTutorial = true
-                } label: {
-                    Label("Show me the signing setup", systemImage: "list.number")
-                        .font(.footnote.weight(.medium))
-                }
 
                 Text("You can change this any time in Settings → Install engine.")
                     .font(.caption)

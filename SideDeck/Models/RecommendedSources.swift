@@ -36,6 +36,30 @@ struct RecommendedSource: Identifiable, Hashable {
             appCount: 23
         ),
         RecommendedSource(
+            name: "Bunduuk's AltStore",
+            url: "https://bunduuk.github.io/altstore-source/apps.json",
+            note: "Open-source utilities and games, published by their authors",
+            appCount: 18
+        ),
+        RecommendedSource(
+            name: "Burrito's AltStore",
+            url: "https://website.burrito.software/altstore/channels/burritosource.json",
+            note: "Developer's own apps across stable and beta channels",
+            appCount: 7
+        ),
+        RecommendedSource(
+            name: "azu0609's repo",
+            url: "https://azu0609.github.io/repo/altstore_repo.json",
+            note: "Small hand-picked catalog of open-source apps",
+            appCount: 7
+        ),
+        RecommendedSource(
+            name: "stux",
+            url: "https://alt.stux.me/repo.json",
+            note: "Community repo of developer-published builds",
+            appCount: 7
+        ),
+        RecommendedSource(
             name: "AltStore",
             url: "https://apps.altstore.io",
             note: "Delta, Clip and the other apps Riley Testut publishes",
@@ -48,10 +72,34 @@ struct RecommendedSource: Identifiable, Hashable {
             appCount: 6
         ),
         RecommendedSource(
+            name: "Zoe the Intern",
+            url: "https://raw.githubusercontent.com/zobeez/zoes-source/refs/heads/main/pal_source.json",
+            note: "Small first-party catalog",
+            appCount: 5
+        ),
+        RecommendedSource(
             name: "Provenance",
             url: "https://provenance-emu.com/apps.json",
             note: "Multi-system emulator, stable and beta channels",
             appCount: 4
+        ),
+        RecommendedSource(
+            name: "Odyssey",
+            url: "https://theodyssey.dev/altstore/odysseysource.json",
+            note: "Odyssey team's own builds",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "TfourJ",
+            url: "https://altstore.tfourj.com",
+            note: "Developer's own apps",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "OatmealDome",
+            url: "https://altstore.oatmealdome.me",
+            note: "DolphiniOS and its beta",
+            appCount: 2
         ),
         RecommendedSource(
             name: "Framasoft",
@@ -66,16 +114,34 @@ struct RecommendedSource: Identifiable, Hashable {
             appCount: 2
         ),
         RecommendedSource(
-            name: "OatmealDome",
-            url: "https://altstore.oatmealdome.me",
-            note: "DolphiniOS and its beta",
+            name: "crystall1ne.dev",
+            url: "https://alt.crystall1ne.dev",
+            note: "PojavLauncher — Minecraft Java on iOS — and the developer's apps",
             appCount: 2
         ),
         RecommendedSource(
-            name: "crystall1ne.dev",
-            url: "https://alt.crystall1ne.dev",
-            note: "PojavLauncher — Minecraft Java on iOS",
+            name: "Foxster",
+            url: "https://therealfoxster.github.io/altsource/apps.json",
+            note: "Open-source utilities",
             appCount: 2
+        ),
+        RecommendedSource(
+            name: "SalupovTeam",
+            url: "https://adp.salupovteam.com/altrepo.json",
+            note: "Team's own builds",
+            appCount: 2
+        ),
+        RecommendedSource(
+            name: "Aidoku",
+            url: "https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json",
+            note: "Open-source manga reader, straight from its repository",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Flycast-iOS",
+            url: "https://github.com/chachillie/Flycast-iOS/raw/refs/heads/main/flycast-ios.json",
+            note: "Dreamcast emulator builds for newer iOS",
+            appCount: 1
         ),
         RecommendedSource(
             name: "Geode",
@@ -140,7 +206,7 @@ struct RecommendedSource: Identifiable, Hashable {
         RecommendedSource(
             name: "kSign",
             url: "https://raw.githubusercontent.com/Nyasami/Ksign/refs/heads/main/repo.json",
-            note: "kSign builds, straight from its developer",
+            note: "kSign itself, from its developer — install it here if you want to check a certificate",
             appCount: 1
         ),
         RecommendedSource(
@@ -171,6 +237,84 @@ struct RecommendedSource: Identifiable, Hashable {
             name: "Spicy Sparks",
             url: "https://esound.app/downloads/source.json",
             note: "ESound and the developer's other apps",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Stremio",
+            url: "https://dl.strem.io/apple/altstore/source.json",
+            note: "Stremio's own iOS build",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Spark Social",
+            url: "https://distribution.sprk.systems/source.json",
+            note: "First-party social app",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Holos Social",
+            url: "https://files.fedilab.app/altstore/pal.json",
+            note: "Federated social app published by its project",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Volksverpetzer",
+            url: "https://vvpapps.b-cdn.net/source.json",
+            note: "Publisher's own app",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "HackerWeb",
+            url: "https://alt.hackerwebapp.com/PALSource.json",
+            note: "Hacker News reader from its developer",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Laoalts",
+            url: "https://alts.lao.sb",
+            note: "Developer's own builds",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Hot Tub",
+            url: "https://hottubapp.io/altstore",
+            note: "Developer's own app",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "LiveContainer",
+            url: "https://github.com/LiveContainer/LiveContainer/releases/download/1.0/apps.json",
+            note: "Runs apps without signing them",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "JSTorrent",
+            url: "https://raw.githubusercontent.com/kzahel/JSTorrent/main/website/public/altstore-source.json",
+            note: "BitTorrent client, published by its developer",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Mona",
+            url: "https://raw.githubusercontent.com/delia-cheminot/mona-hrt/refs/heads/main/ios_source.json",
+            note: "First-party health app",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "SideStore Connect",
+            url: "https://connect.sidestore.io/apps.json",
+            note: "Apps built around SideStore's connect feature",
+            appCount: 8
+        ),
+        RecommendedSource(
+            name: "Winston",
+            url: "https://raw.githubusercontent.com/lo-cafe/winston-altstore/main/apps.json",
+            note: "Open-source Reddit client from its developer",
+            appCount: 1
+        ),
+        RecommendedSource(
+            name: "Moga",
+            url: "https://raw.githubusercontent.com/inb4ohnoes/moga-releases/refs/heads/master/moga-pal-source.json",
+            note: "Controller companion app, first-party releases",
             appCount: 1
         )
     ]

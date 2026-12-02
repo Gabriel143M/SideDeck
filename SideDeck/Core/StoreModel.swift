@@ -56,19 +56,21 @@ final class StoreModel: ObservableObject {
     static var defaultSourceURLs: [String] { RecommendedSource.all.map(\.url) }
 
     /// Bumped whenever new sources should be added to an existing install.
-    static let sourceSeedVersion = 2
+    static let sourceSeedVersion = 3
 
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
-    /// The engine for other apps. kSign is the default, because most people
-    /// already keep their certificate there; SideDeck's own updates never use it.
-    @Published var installTarget: InstallTarget = .kSign
+    /// The engine for other apps. SideDeck's own signer is the default, so an
+    /// install never leaves the app unless another engine is picked by hand.
+    @Published var installTarget: InstallTarget = .sideDeck
     /// Hand new releases straight to kSign instead of waiting for a tap.
     @Published var autoUpdateWithKSign = true
     /// The release already opened in kSign, so a launch doesn't reopen it.
     @Published var autoUpdateOfferedVersion: String?
     /// The first-launch engine recommendation has been shown.
     @Published private(set) var hasSeenEngineRecommendation = false
+    /// The signing walkthrough has been shown once, on first launch.
+    @Published private(set) var hasSeenSetupGuide = false
     /// Which set of default sources this install has been seeded with.
     @Published private(set) var sourceSeedVersion = 0
     @Published private(set) var isRefreshing = false
@@ -88,6 +90,7 @@ final class StoreModel: ObservableObject {
         var autoUpdateOfferedVersion: String?
         var recommendedKSign: Bool?
         var sourceSeedVersion: Int?
+        var seenSetupGuide: Bool?
     }
 
     // MARK: Lifecycle
@@ -284,6 +287,12 @@ final class StoreModel: ObservableObject {
         save()
     }
 
+    /// The setup walkthrough is shown automatically once.
+    func markSetupGuideSeen() {
+        hasSeenSetupGuide = true
+        save()
+    }
+
     // MARK: Derived data
 
     /// Every app from every source, de-duplicated by bundle identifier.
@@ -293,7 +302,7 @@ final class StoreModel: ObservableObject {
 
         for record in sources {
             guard let source = record.cached else { continue }
-            for app in source.appList {
+            for app in source.appList where !app.isHiddenFromBrowse {
                 let key = app.bundleIdentifier.lowercased()
                 guard !seen.contains(key) else { continue }
                 seen.insert(key)
@@ -309,7 +318,8 @@ final class StoreModel: ObservableObject {
         for record in sources {
             guard let source = record.cached, let featured = source.featuredApps else { continue }
             for identifier in featured {
-                guard let app = source.appList.first(where: { $0.bundleIdentifier == identifier }) else { continue }
+                guard let app = source.appList.first(where: { $0.bundleIdentifier == identifier }),
+                      !app.isHiddenFromBrowse else { continue }
                 hits.append(AppHit(sourceID: record.id, sourceName: source.name, app: app))
             }
         }
@@ -382,18 +392,19 @@ final class StoreModel: ObservableObject {
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         sources = state.sources
         entries = state.entries
-        // kSign became the default in 1.4.1: signing with your own certificate
-        // has no three-app cap, so one migration moves earlier installs over.
-        if state.defaultedToKSign == true {
+        // kSign is not an install engine any more, so a copy that still has it
+        // selected moves onto SideDeck's own signer.
+        if state.defaultedToKSign == true, state.installTarget != .kSign {
             installTarget = state.installTarget
         } else {
-            installTarget = .kSign
+            installTarget = .sideDeck
         }
         didSeedEntries = state.seeded ?? !state.entries.isEmpty
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
         hasSeenEngineRecommendation = state.recommendedKSign ?? false
         sourceSeedVersion = state.sourceSeedVersion ?? 0
+        hasSeenSetupGuide = state.seenSetupGuide ?? false
     }
 
     private func save() {
@@ -405,7 +416,8 @@ final class StoreModel: ObservableObject {
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,
                                    recommendedKSign: hasSeenEngineRecommendation,
-                                   sourceSeedVersion: sourceSeedVersion)
+                                   sourceSeedVersion: sourceSeedVersion,
+                                   seenSetupGuide: hasSeenSetupGuide)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

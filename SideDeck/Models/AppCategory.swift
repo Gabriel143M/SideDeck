@@ -165,6 +165,27 @@ extension AppCategory {
     }
 }
 
+// MARK: - Filtering
+
+extension StoreApp {
+    /// Catalogs are full of anime-themed apps that have nothing to do with
+    /// anything else in the store. They are hidden from Browse entirely.
+    var isHiddenFromBrowse: Bool {
+        let text = [name, subtitle ?? "", category ?? "", localizedDescription ?? ""]
+            .joined(separator: " ")
+            .lowercased()
+        return AppCategory.hiddenKeywords.contains { text.contains($0) }
+    }
+}
+
+extension AppCategory {
+    /// Matched against an app's name, subtitle, category and description.
+    static let hiddenKeywords: [String] = [
+        "anime", "hentai", "waifu", "vtuber", "isekai", "ecchi",
+        "doujin", "oppai", "ahegao", "senpai"
+    ]
+}
+
 // MARK: - Icons
 
 /// Some catalogs fall back to the repository owner's GitHub avatar when an app

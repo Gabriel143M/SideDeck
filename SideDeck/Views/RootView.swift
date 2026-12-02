@@ -7,6 +7,7 @@ struct RootView: View {
     @EnvironmentObject private var local: LocalInstallService
     @State private var tab: Tab = .browse
     @State private var showRecommendation = false
+    @State private var showSetupGuide = false
 
     enum Tab: Hashable {
         case browse, launcher, sources, settings
@@ -41,6 +42,17 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showRecommendation) {
             EngineRecommendationView { showRecommendation = false }
                 .environmentObject(store)
+        }
+        .onChange(of: showRecommendation) { showing in
+            // The walkthrough is unmissable: it opens by itself the first time
+            // the app is set up, right after the engine screen closes.
+            if !showing, !store.hasSeenSetupGuide {
+                showSetupGuide = true
+            }
+        }
+        .sheet(isPresented: $showSetupGuide) {
+            SigningTutorialView()
+                .onDisappear { store.markSetupGuideSeen() }
         }
         .onChange(of: updates.availableUpdate) { info in
             guard let info, store.autoUpdateWithKSign,

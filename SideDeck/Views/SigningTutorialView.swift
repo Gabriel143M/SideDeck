@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The signing walkthrough shown while setting up: what files you need, where
-/// they go, the one-time trust profile, and the check that it all works.
+/// The walkthrough shown while setting up: where kSign comes from, what files
+/// your certificate is made of, where they go, the one-time trust profile, and
+/// the check that SideDeck can install without any other app.
 struct SigningTutorialView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step = 0
@@ -11,30 +12,50 @@ struct SigningTutorialView: View {
         let title: String
         let body: String
         let note: String?
+        let link: URL?
     }
 
-    private let steps: [Step] = [
-        Step(symbol: "key.horizontal.fill",
-             title: "Get your two signing files",
-             body: "You need the certificate you already sign with: a .p12 file plus its password, and a .mobileprovision profile. Your certificate issuer sends both, and an Apple Developer account can download them from developer.apple.com.",
-             note: "Already signing with kSign? Use that same .p12 — kSign's own copy stays inside kSign, so keep the original files."),
-        Step(symbol: "square.and.arrow.down.fill",
-             title: "Import the .p12",
-             body: "Open Settings ▸ Signing, type the certificate password in the password field, then tap Import .p12 certificate and pick the file.",
-             note: "The files stay on this iPhone. SideDeck signs locally and never uploads them."),
-        Step(symbol: "doc.badge.gearshape.fill",
-             title: "Import the .mobileprovision",
-             body: "On the same screen tap Import .mobileprovision. A wildcard App ID (TEAMID.*) signs any app; a locked App ID can only sign its own bundle, and SideDeck renames an app to match when it has to.",
-             note: "A free Apple ID profile expires after 7 days — import the new one when it does."),
-        Step(symbol: "checkmark.shield.fill",
-             title: "Trust SideDeck's installer",
-             body: "iOS only installs from an HTTPS address it trusts, so SideDeck runs a tiny server on this iPhone. Tap Install trust profile, install it, then enable it in Settings ▸ General ▸ About ▸ Certificate Trust Settings.",
-             note: "One-time step. Until it is on, installs stop with “iOS doesn't trust SideDeck's local certificate yet”."),
-        Step(symbol: "bolt.horizontal.circle.fill",
-             title: "Check it, then choose your engine",
-             body: "Back on the Signing screen tap Test local install. “Ready” means SideDeck can install straight to the Home Screen. Settings ▸ Install engine decides what happens with other apps: kSign by default, or SideDeck itself.",
-             note: "SideDeck's own updates always install in-app once a certificate is imported, whichever engine you pick.")
-    ]
+    private let kSignURL = URL(string: "https://github.com/Nyasami/Ksign")!
+
+    private var steps: [Step] {
+        [
+            Step(symbol: "shippingbox.fill",
+                 title: "Where kSign comes from",
+                 body: "kSign is the signer most people already use. Its builds are published by its developer at github.com/Nyasami/Ksign, and its source is already in Sources — open it there and tap Install to put kSign on this iPhone.",
+                 note: "SideDeck never opens kSign to install anything. Keep it only if you want to check a certificate there or sign apps outside SideDeck.",
+                 link: kSignURL),
+            Step(symbol: "key.horizontal.fill",
+                 title: "Get your two signing files",
+                 body: "You need the certificate you already sign with: a .p12 file plus its password, and a .mobileprovision profile. Your certificate issuer sends both, and an Apple Developer account can download them from developer.apple.com.",
+                 note: "A certificate imported inside kSign stays inside kSign's sandbox — SideDeck cannot read it. Ask your issuer for the original .p12 and .mobileprovision.",
+                 link: nil),
+            Step(symbol: "square.and.arrow.down.fill",
+                 title: "Import the .p12",
+                 body: "Open Settings ▸ Signing, type the certificate password in the password field, then tap Import .p12 certificate and pick the file.",
+                 note: "The files stay on this iPhone. SideDeck signs locally and never uploads them.",
+                 link: nil),
+            Step(symbol: "doc.badge.gearshape.fill",
+                 title: "Import the .mobileprovision",
+                 body: "On the same screen tap Import .mobileprovision. A wildcard App ID (TEAMID.*) signs any app; a locked App ID can only sign its own bundle, and SideDeck renames an app to match when it has to.",
+                 note: "A free Apple ID profile expires after 7 days — import the new one when it does.",
+                 link: nil),
+            Step(symbol: "checkmark.shield.fill",
+                 title: "Trust SideDeck's installer",
+                 body: "iOS only installs from an HTTPS address it trusts, so SideDeck runs a tiny server on this iPhone. Tap Install trust profile, install it, then enable it in Settings ▸ General ▸ About ▸ Certificate Trust Settings.",
+                 note: "One-time step. Until it is on, installs stop with “iOS doesn't trust SideDeck's local certificate yet”.",
+                 link: nil),
+            Step(symbol: "bolt.horizontal.circle.fill",
+                 title: "Check it works",
+                 body: "Back on the Signing screen tap Test local install. “Ready” means SideDeck can sign and install straight to the Home Screen.",
+                 note: nil,
+                 link: nil),
+            Step(symbol: "checkmark.seal.fill",
+                 title: "From here, everything is in-app",
+                 body: "Tap Install on any app in Browse and SideDeck downloads it, signs it with your certificate, serves it over the local server and hands it to iOS. Updates of SideDeck install themselves the same way.",
+                 note: "kSign is never used for installing or updating. Settings ▸ Install engine is there if you ever want another engine for other apps.",
+                 link: nil)
+        ]
+    }
 
     var body: some View {
         NavigationStack {
@@ -50,7 +71,7 @@ struct SigningTutorialView: View {
                 footer
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Signing setup")
+            .navigationTitle("Setup guide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -61,7 +82,8 @@ struct SigningTutorialView: View {
     }
 
     private func page(_ step: Step, number: Int) -> some View {
-        ScrollView {
+        let total = steps.count
+        return ScrollView {
             VStack(spacing: 18) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -74,7 +96,7 @@ struct SigningTutorialView: View {
                 .shadow(color: Theme.accent.opacity(0.3), radius: 14, y: 6)
                 .padding(.top, 24)
 
-                Text("Step \(number) of \(steps.count)")
+                Text("Step \(number) of \(total)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.accent)
 
@@ -87,6 +109,13 @@ struct SigningTutorialView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let link = step.link {
+                    Link(destination: link) {
+                        Label("Open kSign's releases", systemImage: "arrow.up.right.square")
+                            .font(.footnote.weight(.semibold))
+                    }
+                }
 
                 if let note = step.note {
                     Text(note)

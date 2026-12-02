@@ -65,7 +65,7 @@ struct AppDetailView: View {
             Button {
                 install()
             } label: {
-                Label("Install with \(store.installTarget.title)", systemImage: "arrow.down.circle.fill")
+                Label("Install with SideDeck", systemImage: "arrow.down.circle.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
@@ -165,7 +165,7 @@ struct AppDetailView: View {
         guard let raw = hit.app.ipaURL, let url = webURL(raw) else { return }
         UIPasteboard.general.string = url.absoluteString
         Haptics.success()
-        installer.message = "IPA link copied. Paste it into \(store.installTarget.title), or into SideStore's My Apps + sheet."
+        installer.message = "IPA link copied. SideDeck installs it from here with your certificate, or you can paste it anywhere you sign apps."
     }
 
     private var shareText: String? {

@@ -5,6 +5,10 @@ import UIKit
 /// signer and loopback server, builds a sideload deep link (SideStore, AltStore)
 /// or downloads the IPA and hands the file to an engine that imports files
 /// (ESign, LiveContainer).
+///
+/// kSign is deliberately not one of the choices: every app SideDeck installs is
+/// signed with your certificate inside SideDeck. The case survives only so a
+/// saved engine choice from an older build still decodes.
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     case sideDeck
     case kSign
@@ -48,7 +52,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
         case .kSign:
-            return "SideDeck opens kSign with the download link — kSign fetches the build and signs it with your certificate. Only needed if you'd rather not import your certificate into SideDeck."
+            return "No longer used: SideDeck signs and installs every build itself. Pick any other engine to change that."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:
@@ -70,7 +74,7 @@ enum Installer {
         case .sideDeck:
             return nil
         case .kSign:
-            return schemePathURL(scheme: "ksign", action: "install", value: ipa)
+            return nil
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "install", value: ipa)
         case .altStore:
@@ -88,7 +92,7 @@ enum Installer {
         case .sideDeck:
             return nil
         case .kSign:
-            return schemePathURL(scheme: "ksign", action: "source", value: source)
+            return nil
         case .sideStore:
             return deepLink(scheme: "sidestore", host: "source", value: source)
         case .altStore:
@@ -108,9 +112,7 @@ enum Installer {
         return components.url
     }
 
-    /// kSign reads everything after `/install/` or `/source/` straight out of the
-    /// URL, so the target is appended literally — percent-encoding it would break
-    /// the link (`ksign://install/https://…/App.ipa`).
+    /// The target is appended literally, not percent-encoded.
     private static func schemePathURL(scheme: String, action: String, value: String) -> URL? {
         URL(string: "\(scheme)://\(action)/\(value)")
     }
@@ -176,12 +178,19 @@ enum Installer {
     }
 }
 
+extension InstallTarget {
+    /// Every engine except kSign, which SideDeck never routes to.
+    static var allCases: [InstallTarget] {
+        [.sideDeck, .sideStore, .altStore, .esign, .liveContainer, .browser]
+    }
+}
+
 private extension InstallTarget {
     var schemeProbe: String? {
         switch self {
         case .sideStore: return "sidestore://"
         case .altStore: return "altstore://"
-        case .kSign: return "ksign://"
+        case .kSign: return nil
         case .sideDeck: return nil
         case .esign, .liveContainer, .browser: return nil
         }

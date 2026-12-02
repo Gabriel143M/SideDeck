@@ -12,8 +12,7 @@ struct UpdateInfo: Equatable {
 /// Checks GitHub Releases for a newer SideDeck.
 ///
 /// iOS gives a sideloaded app no way to update itself, so this only *detects*
-/// the update and hands the new IPA to whichever engine is selected — the
-/// signing still happens in kSign/ESign/SideStore.
+/// the update; SideDeck then signs the new IPA and installs it over itself.
 @MainActor
 final class UpdateChecker: ObservableObject {
 

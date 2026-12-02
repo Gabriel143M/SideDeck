@@ -92,22 +92,15 @@ final class InstallController: ObservableObject {
 
     var isBusy: Bool { busyLabel != nil }
 
+    /// Every install goes through SideDeck's own signer, whatever engine is
+    /// selected elsewhere — the app never opens kSign or any other installer
+    /// for a build it can sign itself.
     func install(ipa raw: String, name: String, target: InstallTarget) {
         guard let url = webURL(raw) else {
             message = "That listing doesn't have a usable download link."
             return
         }
-
-        if target.isNative {
-            directInstall(url: url, name: name)
-            return
-        }
-
-        if target.takesDownloadedFile {
-            download(link: url.absoluteString, name: name, target: target)
-        } else {
-            message = Installer.performInstall(ipa: url.absoluteString, target: target)
-        }
+        directInstall(url: url, name: name)
     }
 
     /// SideDeck's own path: download, sign with the imported certificate, serve
@@ -115,7 +108,7 @@ final class InstallController: ObservableObject {
     private func directInstall(url: URL, name: String) {
         guard busyLabel == nil else { return }
         guard let credentials = signing.credentials else {
-            message = "Import your certificate first: Settings ▸ Signing. SideDeck then signs and installs apps itself — no other app involved."
+            message = "Import your certificate first: Settings ▸ Signing. Then SideDeck signs and installs every app itself — no other app involved. The setup guide in Settings walks through it."
             return
         }
         guard local.phase == .idle || isFailed else {
@@ -175,30 +168,9 @@ final class InstallController: ObservableObject {
         }
     }
 
-    private func download(link: String, name: String, target: InstallTarget) {
-        guard let url = webURL(link) else {
-            message = "That listing doesn't have a usable download link."
-            return
-        }
-        guard busyLabel == nil else { return }
-
-        busyLabel = "Downloading \(IPADownload.safeName(name))…"
-        Task {
-            do {
-                let file = try await IPADownload.fetch(url, fileName: name)
-                busyLabel = nil
-                share = SharedFile(url: file, guidance: guidance(for: target))
-            } catch {
-                busyLabel = nil
-                message = "Couldn't download the IPA — \(error.localizedDescription)"
-            }
-        }
-    }
-
-    /// One tap on an update: fetch the published build and hand it to the
-    /// selected engine, which installs over the copy you are using. The release
-    /// asset is unsigned, so a sideload deep link can't take it — the file goes
-    /// through the signer or the share sheet.
+    /// One tap on an update: fetch the published build, sign it here and let
+    /// iOS replace the copy you are using. The release asset is unsigned, so
+    /// SideDeck signs it with your certificate first.
     func update(to info: UpdateInfo, target: InstallTarget) {
         guard let url = webURL(info.ipaURL) else {
             message = "That release doesn't have a usable IPA link."
@@ -206,89 +178,18 @@ final class InstallController: ObservableObject {
         }
         guard busyLabel == nil, share == nil else { return }
 
-        // SideDeck's own release always installs itself when a certificate is
-        // imported, whatever engine is set for other apps.
-        if target.isNative || signing.credentials != nil {
-            directInstall(url: url, name: "SideDeck-\(info.version)")
-            return
-        }
-
-        // kSign takes the URL itself: it downloads the build, imports it and
-        // opens the sign screen. No download here, no share sheet, no import.
-        if !target.takesDownloadedFile {
-            handOff(ipa: url.absoluteString, target: target)
-            return
-        }
-
-        busyLabel = "Downloading SideDeck \(info.version)…"
-        Task {
-            do {
-                let file = try await IPADownload.fetch(url, fileName: "SideDeck-\(info.version)")
-                busyLabel = nil
-                share = SharedFile(url: file, guidance: updateGuidance(version: info.version, target: target))
-            } catch {
-                busyLabel = nil
-                message = "Couldn't download SideDeck \(info.version) — \(error.localizedDescription)"
-            }
-        }
+        // The release is signed and installed here, then iOS swaps it in.
+        directInstall(url: url, name: "SideDeck-\(info.version)")
     }
 
-    /// Opens an engine that fetches the IPA itself, with no share sheet.
-    private func handOff(ipa: String, target: InstallTarget) {
-        guard let link = Installer.installURL(ipa: ipa, target: target) else {
-            message = "Couldn't build the \(target.title) link for that IPA."
-            return
-        }
-        guard Installer.open(link) else {
-            message = "\(target.title) didn't open. Install it, then try again."
-            return
-        }
-    }
-
-    /// Launch-time update. With SideDeck's own signer the new build is signed
-    /// and installed over this copy with nothing else involved; with kSign the
-    /// build is handed over and kSign opens its sign screen.
+    /// Launch-time update: the new build is signed and installed over this copy
+    /// with nothing else involved.
     @discardableResult
     func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
         guard busyLabel == nil, share == nil else { return false }
-
-        // A newer SideDeck installs itself, so an update never leaves the app.
-        if target.isNative || signing.credentials != nil {
-            guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
-            directInstall(url: url, name: "SideDeck-\(info.version)")
-            return true
-        }
-
-        guard target == .kSign,
-              let link = Installer.installURL(ipa: info.ipaURL, target: .kSign) else { return false }
-        return Installer.open(link)
-    }
-
-    private func updateGuidance(version: String, target: InstallTarget) -> String {
-        let signer: String
-        switch target {
-        case .sideDeck: signer = "SideDeck"
-        case .kSign: signer = "kSign"
-        case .esign: signer = "ESign"
-        case .liveContainer: signer = "LiveContainer"
-        case .sideStore, .altStore, .browser: signer = "kSign or ESign"
-        }
-        return "In the share sheet pick \(signer), then sign and install SideDeck \(version). It installs over the copy you have open — no need to delete it first."
-    }
-
-    private func guidance(for target: InstallTarget) -> String {
-        switch target {
-        case .sideDeck:
-            return "SideDeck signs the build and opens the iOS installer."
-        case .kSign:
-            return "kSign opens with the link and downloads the build — sign it there with your certificate."
-        case .esign:
-            return "In the share sheet pick ESign. In ESign tap the IPA, choose Signature and install it — that is what puts it on your Home Screen."
-        case .liveContainer:
-            return "In the share sheet pick LiveContainer, or Save to Files and import it there. LiveContainer runs the app inside itself, so there is nothing to sign."
-        case .sideStore, .altStore, .browser:
-            return "In the share sheet pick \(target.title)."
-        }
+        guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
+        directInstall(url: url, name: "SideDeck-\(info.version)")
+        return true
     }
 
     /// Called when the share sheet closes, whichever way it ended.

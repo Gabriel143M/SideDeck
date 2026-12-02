@@ -32,10 +32,6 @@ struct SigningView: View {
                                    value: profile.deviceCount > 0 ? "\(profile.deviceCount) registered" : "Not device-limited")
                 }
 
-                Toggle("Install with SideDeck", isOn: Binding(
-                    get: { store.installTarget.isNative },
-                    set: { store.setInstallTarget($0 ? .sideDeck : .kSign) }
-                ))
             } header: {
                 Text("Signing certificate")
             } footer: {
