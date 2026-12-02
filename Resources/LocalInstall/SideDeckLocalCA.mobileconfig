@@ -18,7 +18,7 @@
 			<key>PayloadType</key>
 			<string>com.apple.security.root</string>
 			<key>PayloadUUID</key>
-			<string>f2638654-d809-8ddd-19af-71223f5ef77c</string>
+			<string>dcdf61c6-1b03-7df7-1862-ff19d327335a</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 		</dict>
@@ -36,7 +36,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>ca87bd56-38a0-d325-052a-cfc987d69fea</string>
+	<string>9907097e-a8bb-4ad0-7386-63a025a1c95a</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

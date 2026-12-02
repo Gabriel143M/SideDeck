@@ -101,9 +101,15 @@ openssl x509 -in "$CA_CRT" -noout -checkend $((86400 * LEAF_DAYS)) >/dev/null \
   || { echo "ERROR: CA expires before the leaf would" >&2; exit 1; }
 
 echo "==> Writing $OUT"
+# PBE-SHA1-3DES rather than OpenSSL 3's default AES/PBES2: Security.framework
+# reads both, but 3DES also works on the oldest iOS this app supports.
 openssl pkcs12 -export -inkey "$TMP/server.pem" -in "$TMP/server.crt" -certfile "$CA_CRT" \
   -name "SideDeck Local Installer" -passout "pass:$P12_PASSWORD" \
+  -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
   -out "$OUT/SideDeckLocalTLS.p12"
+openssl pkcs12 -in "$OUT/SideDeckLocalTLS.p12" -passin "pass:$P12_PASSWORD" -nokeys 2>/dev/null \
+  | grep -q "BEGIN CERTIFICATE" \
+  || { echo "ERROR: the exported .p12 cannot be reopened" >&2; exit 1; }
 openssl x509 -in "$CA_CRT" -outform DER -out "$OUT/SideDeckLocalCA.cer"
 
 uuid() {
