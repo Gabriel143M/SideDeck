@@ -72,11 +72,7 @@ struct ProvisioningProfile: Equatable {
 
     static func load(from url: URL) throws -> ProvisioningProfile {
         guard let data = try? Data(contentsOf: url) else { throw Failure.unreadable }
-        guard let plist = embeddedPlist(in: data),
-              let object = try? PropertyListSerialization.propertyList(from: plist, options: [], format: nil),
-              let dictionary = object as? [String: Any] else {
-            throw Failure.notAProfile
-        }
+        guard let dictionary = dictionary(in: data) else { throw Failure.notAProfile }
 
         let name = dictionary["Name"] as? String ?? "Certificate profile"
         let uuid = dictionary["UUID"] as? String ?? ""
@@ -99,6 +95,19 @@ struct ProvisioningProfile: Equatable {
             throw Failure.expired(expiration)
         }
         return profile
+    }
+
+    /// The profile's plist as it sits inside the CMS envelope, without the
+    /// expiry check `load` applies. Reading the profile that ships inside a
+    /// downloaded app needs this: an expired one still tells us what it was.
+    static func dictionary(in data: Data) -> [String: Any]? {
+        guard let plist = embeddedPlist(in: data),
+              let object = try? PropertyListSerialization.propertyList(from: plist,
+                                                                      options: [],
+                                                                      format: nil) else {
+            return nil
+        }
+        return object as? [String: Any]
     }
 
     /// Pulls the XML plist out of the CMS envelope.

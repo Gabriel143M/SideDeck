@@ -94,7 +94,7 @@ struct BrowseView: View {
                     .font(.subheadline.weight(.semibold))
                 Text(signing.isReady
                      ? "In place — SideDeck signs and installs it itself."
-                     : "Updates in place — SideDeck fetches it and opens your signer.")
+                     : "SideDeck's own releases arrive unsigned, so this one waits for a certificate in Settings ▸ Signing.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

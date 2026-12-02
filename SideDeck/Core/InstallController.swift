@@ -92,9 +92,8 @@ final class InstallController: ObservableObject {
 
     var isBusy: Bool { busyLabel != nil }
 
-    /// Every install goes through SideDeck's own signer, whatever engine is
-    /// selected elsewhere — the app never opens kSign or any other installer
-    /// for a build it can sign itself.
+    /// Every install goes through SideDeck's own installer, whatever engine is
+    /// selected elsewhere — the app never opens kSign or any other installer.
     func install(ipa raw: String, name: String, target: InstallTarget) {
         guard let url = webURL(raw) else {
             message = "That listing doesn't have a usable download link."
@@ -103,24 +102,28 @@ final class InstallController: ObservableObject {
         directInstall(url: url, name: name)
     }
 
-    /// SideDeck's own path: download, sign with the imported certificate, serve
-    /// the result over loopback HTTPS and hand the manifest to iOS.
+    /// SideDeck's own path: download the build, hand it to iOS untouched when it
+    /// is already signed for the device, and re-sign it with the imported
+    /// certificate when it isn't. Served over loopback HTTPS either way.
     private func directInstall(url: URL, name: String) {
         guard busyLabel == nil else { return }
-        guard let credentials = signing.credentials else {
-            message = "Import your certificate first: Settings ▸ Signing. Then SideDeck signs and installs every app itself — no other app involved. The setup guide in Settings walks through it."
-            return
-        }
         guard local.phase == .idle || isFailed else {
             message = "An install is already running. Finish it first."
             return
         }
 
+        let credentials = signing.credentials
         busyLabel = "Downloading \(IPADownload.safeName(name))…"
         Task {
             do {
                 let file = try await IPADownload.fetch(url, fileName: name)
-                let package = try await signOffMainThread(ipa: file, credentials: credentials)
+                let package: SignedPackage
+                if let credentials {
+                    package = try await signOffMainThread(ipa: file, credentials: credentials)
+                } else {
+                    busyLabel = "Checking the build's own signature…"
+                    package = try await packageAsShipped(file)
+                }
                 busyLabel = nil
                 try await local.install(package)
             } catch {
@@ -168,9 +171,24 @@ final class InstallController: ObservableObject {
         }
     }
 
-    /// One tap on an update: fetch the published build, sign it here and let
-    /// iOS replace the copy you are using. The release asset is unsigned, so
-    /// SideDeck signs it with your certificate first.
+    /// A build that arrives without a usable signature still installs when a
+    /// certificate is imported; without one, the message says what to import.
+    private func packageAsShipped(_ ipa: URL) async throws -> SignedPackage {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<SignedPackage, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let package = try ShippedApp.package(ipa: ipa)
+                    continuation.resume(returning: package)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// One tap on an update: fetch the published build, serve it and let iOS
+    /// replace the copy you are using, re-signing it first when the release
+    /// asset isn't already signed.
     func update(to info: UpdateInfo, target: InstallTarget) {
         guard let url = webURL(info.ipaURL) else {
             message = "That release doesn't have a usable IPA link."

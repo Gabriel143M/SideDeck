@@ -18,7 +18,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Install engine")
                 } footer: {
-                    Text("Every app and every SideDeck update is downloaded, signed with your certificate and installed by SideDeck itself. kSign is never opened, and no other app is involved.")
+                    Text("Every app and every SideDeck update is downloaded and installed by SideDeck itself, re-signed only when the build needs it. kSign is never opened, and no other app is involved.")
                 }
 
                 Section {
@@ -31,12 +31,12 @@ struct SettingsView: View {
                     NavigationLink {
                         SigningView()
                     } label: {
-                        LabeledContent("Signing", value: signing.isReady ? signing.summary : "Set up")
+                        LabeledContent("Signing", value: signing.isReady ? signing.summary : "Optional")
                     }
                 } header: {
                     Text("Direct installs")
                 } footer: {
-                    Text("Import your .p12 and .mobileprovision to let SideDeck sign and install apps itself, with no other app involved.")
+                    Text("A certificate is optional: apps that arrive already signed are installed untouched. Import a .p12 and its .mobileprovision only to re-sign builds that arrive unsigned.")
                 }
 
                 Section {
@@ -54,7 +54,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Install any IPA")
                 } footer: {
-                    Text("Paste a direct .ipa link and SideDeck signs it with your certificate and installs it.")
+                    Text("Paste a direct .ipa link: SideDeck installs a signed build as it is and signs the rest with your certificate.")
                 }
 
                 Section("Launcher") {
@@ -137,7 +137,7 @@ struct SettingsView: View {
                     if signing.isReady {
                         Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
                     } else {
-                        Text("Automatic updates need your certificate: import it in Settings ▸ Signing and SideDeck will sign each new release and install it over this copy by itself.")
+                        Text("Automatic updates need your certificate: SideDeck's own releases ship unsigned, so import a certificate in Settings ▸ Signing and each new release signs and installs itself over this copy. Apps that arrive already signed still install without one.")
                     }
                 }
 
@@ -145,7 +145,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: appVersion)
                     LabeledContent("Install target", value: store.installTarget.title)
 
-                    Text("SideDeck signs IPAs with your own certificate and installs them straight to the Home Screen through iOS's installer. For the other engines it builds the sideload link (SideStore, AltStore) or downloads the IPA and hands the file over in the share sheet (ESign, LiveContainer).")
+                    Text("SideDeck installs IPAs straight to the Home Screen through iOS's installer: a build that already carries a signature is served untouched, one that doesn't is signed with your own certificate first. For the other engines it builds the sideload link (SideStore, AltStore) or downloads the IPA and hands the file over in the share sheet (ESign, LiveContainer).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

@@ -22,7 +22,7 @@ struct SigningView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Certificate", value: signing.certificateName ?? "Not imported")
+                LabeledContent("Certificate", value: signing.certificateName ?? "Not needed")
 
                 if let profile = signing.profile {
                     LabeledContent("Profile", value: profile.name)
@@ -33,9 +33,9 @@ struct SigningView: View {
                 }
 
             } header: {
-                Text("Signing certificate")
+                Text("Signing certificate (optional)")
             } footer: {
-                Text("Your .p12 and .mobileprovision stay on this iPhone. SideDeck signs apps locally — nothing is uploaded, and no other signing app is needed.")
+                Text("Only needed for builds that don't arrive already signed. Your .p12 and .mobileprovision stay on this iPhone — nothing is uploaded, and no other signing app is needed.")
             }
 
             Section {

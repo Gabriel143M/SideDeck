@@ -46,7 +46,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .sideDeck:
-            return "SideDeck signs the build with your imported certificate and installs it straight to the Home Screen — no other app involved. Needs your certificate plus the one-time trust profile in Settings ▸ Signing."
+            return "SideDeck installs the build straight to the Home Screen — untouched when it is already signed, re-signed with your certificate when it isn't. Needs the one-time trust profile in Settings ▸ Signing."
         case .sideStore:
             return "Refreshes apps in the background over Wi-Fi. A free developer certificate caps it at three apps at a time."
         case .altStore:
