@@ -2,8 +2,9 @@
 
 A custom App-Store-style front end **and** launcher for a sideloaded iPhone, built on
 [SideStore](https://sidestore.io). It browses SideStore sources (emulators, games,
-utilities, FOSS apps), opens the apps you already have, and hands any IPA to SideStore,
-AltStore, ESign or LiveContainer with one tap.
+utilities, FOSS apps), opens the apps you already have, and hands any IPA to kSign,
+SideStore, AltStore, ESign or LiveContainer with one tap. **kSign is the default** — it
+signs with your own certificate, so the free-account three-app cap does not apply.
 
 - **SwiftUI**, no third-party dependencies, deployment target **iOS 16.0** (runs on
   iPhone 14 / iOS 27 and anything newer).
@@ -36,12 +37,17 @@ Engines that import a **file** instead of a link get the IPA a different way: Si
 downloads it to the temporary directory and opens the **share sheet**, so you pick the app
 that should receive it.
 
+- **kSign** — recommended and selected by default. Signs with the `.p12` +
+  `.mobileprovision` you already have, so there is no three-app limit: share the file to
+  kSign, sign, install.
 - **ESign** — signs the IPA with a `.p12` + `.mobileprovision` you already have and
   installs it. Share the file to ESign, then tap the IPA ▸ *Signature* ▸ *Install*.
 - **LiveContainer** — runs the app inside itself with no separate signature at all.
   Share the file to LiveContainer (or save it to Files first) and import it there.
 
-Both are chosen in **Settings ▸ Install engine** and drive every Install button in the app.
+All three are chosen in **Settings ▸ Install engine** and drive every Install button in the
+app. kSign is pre-selected on first launch, and an install that predates it is moved to
+kSign once.
 
 ## Get the .ipa (no Mac needed)
 
@@ -96,7 +102,7 @@ so plan for two more — or use a paid developer account for more.
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
 | **Launcher** | Your own grid of shortcuts. Tap to open; long-press to edit. Apps that aren't installed fall back to their App Store listing. |
 | **Sources** | Add any AltStore/SideStore source URL, or one tap from 13 verified recommendations (~197 listings), refresh, delete. |
-| **Settings** | Pick the install engine (SideStore / AltStore / ESign / LiveContainer / Safari), install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
+| **Settings** | Pick the install engine (kSign / SideStore / AltStore / ESign / LiveContainer / Safari), install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
 Bundled shortcuts cover the system apps (App Store, Messages, Mail, Maps, Photos, Files,
 Shortcuts) and everyday apps (Instagram, YouTube, Spotify, TikTok, Discord, Snapchat,

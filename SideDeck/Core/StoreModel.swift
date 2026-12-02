@@ -61,7 +61,7 @@ final class StoreModel: ObservableObject {
 
     @Published private(set) var sources: [SourceRecord] = []
     @Published private(set) var entries: [LauncherEntry] = []
-    @Published var installTarget: InstallTarget = .sideStore
+    @Published var installTarget: InstallTarget = .kSign
     @Published private(set) var isRefreshing = false
     @Published var lastError: String?
 
@@ -74,6 +74,7 @@ final class StoreModel: ObservableObject {
         var entries: [LauncherEntry]
         var installTarget: InstallTarget
         var seeded: Bool?
+        var defaultedToKSign: Bool?
     }
 
     // MARK: Lifecycle
@@ -297,7 +298,13 @@ final class StoreModel: ObservableObject {
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         sources = state.sources
         entries = state.entries
-        installTarget = state.installTarget
+        // kSign became the default in 1.4.1: signing with your own certificate
+        // has no three-app cap, so one migration moves earlier installs over.
+        if state.defaultedToKSign == true {
+            installTarget = state.installTarget
+        } else {
+            installTarget = .kSign
+        }
         didSeedEntries = state.seeded ?? !state.entries.isEmpty
     }
 
@@ -305,7 +312,8 @@ final class StoreModel: ObservableObject {
         let state = PersistedState(sources: sources,
                                    entries: entries,
                                    installTarget: installTarget,
-                                   seeded: didSeedEntries)
+                                   seeded: didSeedEntries,
+                                   defaultedToKSign: true)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }

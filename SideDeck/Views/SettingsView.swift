@@ -17,7 +17,7 @@ struct SettingsView: View {
                         set: { store.setInstallTarget($0) }
                     )) {
                         ForEach(InstallTarget.allCases) { target in
-                            Text(target.title).tag(target)
+                            Text(target == .kSign ? "kSign (Recommended)" : target.title).tag(target)
                         }
                     }
                 } header: {

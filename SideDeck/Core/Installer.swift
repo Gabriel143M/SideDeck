@@ -5,9 +5,9 @@ import UIKit
 /// or downloads the IPA and hands the file to an engine that imports files
 /// (ESign, LiveContainer).
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
+    case kSign
     case sideStore
     case altStore
-    case kSign
     case esign
     case liveContainer
     case browser
@@ -36,11 +36,11 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .sideStore:
-            return "Recommended. Refreshes apps in the background over Wi-Fi."
+            return "Refreshes apps in the background over Wi-Fi. A free developer certificate caps it at three apps at a time."
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
         case .kSign:
-            return "SideDeck downloads the IPA and opens the share sheet — pick kSign, then sign and install it with your certificate."
+            return "Recommended. Signs with your own certificate, so the three-app limit doesn't apply. SideDeck downloads the IPA and opens the share sheet — pick kSign, sign, install."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:
