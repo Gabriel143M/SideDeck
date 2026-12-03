@@ -28,7 +28,12 @@ struct SigningTutorialView: View {
             Step(symbol: "square.and.arrow.up.fill",
                  title: "Get the files out of kSign",
                  body: "If kSign is already signing your apps, it is holding the certificate you need. Open kSign, find its certificate list, pick the certificate you sign with and use its Share / Export button — the wording changes between kSign builds. Choose SideDeck in the share sheet: SideDeck opens on its own import screen with the file already there, and you type the password once.",
-                 note: "kSign and SideDeck keep separate Keychains, so the file has to make that trip itself. Sharing it into SideDeck is the one-tap version. If that kSign build has no export button, use the next step instead.",
+                 note: "kSign and SideDeck keep separate Keychains, so the file has to make that trip itself. Sharing it into SideDeck is the one-tap version. If that kSign build has no export button, use the next two steps instead.",
+                 link: nil),
+            Step(symbol: "folder.badge.gearshape",
+                 title: "It may already be in Files",
+                 body: "A certificate usually arrives as a download, not inside an app. Open the Files app and look in Downloads, On My iPhone, iCloud Drive and your Mail attachments for a file ending in .p12 (or .pfx) and one ending in .mobileprovision. Long-press the .p12 ▸ Share ▸ SideDeck and it opens on the import screen — kSign is never involved.",
+                 note: "Signing services hand these out on their dashboard, and Apple hands out the profile. If a pair is sitting in Downloads, that is all you need: no kSign, no export.",
                  link: nil),
             Step(symbol: "person.badge.key.fill",
                  title: "Or get them from Apple",
@@ -73,7 +78,7 @@ struct SigningTutorialView: View {
             Step(symbol: "checkmark.seal.fill",
                  title: "From here, everything is in-app",
                  body: "Tap Install on any app in Browse and SideDeck downloads it, signs it when it has to, serves it over the local server and hands it to iOS. When a build has to be signed and no certificate is imported here, SideDeck doesn't stop you: it opens the share sheet so kSign can sign and install it. That includes SideDeck's own GitHub updates, which always ship unsigned.",
-                 note: "So a certificate is never required: without one, kSign does the signing; with one imported, SideDeck does it and kSign is never opened.",
+                 note: "So a certificate is never required: without one, kSign does the signing from the share sheet; import the .p12 once and SideDeck signs by itself — updates included, in place, with kSign never opened again.",
                  link: nil)
         ]
     }
