@@ -392,12 +392,14 @@ final class StoreModel: ObservableObject {
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         sources = state.sources
         entries = state.entries
-        // kSign is not an install engine any more, so a copy that still has it
-        // selected moves onto SideDeck's own signer.
-        if state.defaultedToKSign == true, state.installTarget != .kSign {
-            installTarget = state.installTarget
-        } else {
+        // Every engine is a deliberate choice again, kSign included. The old
+        // flag marked saves where kSign was the default rather than a choice,
+        // so only those move onto SideDeck's own installer; anything saved from
+        // now on leaves the flag false and keeps whatever was picked.
+        if state.defaultedToKSign == true, state.installTarget == .kSign {
             installTarget = .sideDeck
+        } else {
+            installTarget = state.installTarget
         }
         didSeedEntries = state.seeded ?? !state.entries.isEmpty
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
@@ -412,7 +414,7 @@ final class StoreModel: ObservableObject {
                                    entries: entries,
                                    installTarget: installTarget,
                                    seeded: didSeedEntries,
-                                   defaultedToKSign: true,
+                                   defaultedToKSign: false,
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,
                                    recommendedKSign: hasSeenEngineRecommendation,

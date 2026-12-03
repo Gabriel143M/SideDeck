@@ -25,7 +25,7 @@ struct EngineRecommendationView: View {
                 Text("Set signing up once")
                     .font(.title2.weight(.bold))
 
-                Text("Import the certificate you already sign with and SideDeck installs every app and update itself, straight to the Home Screen. kSign is never opened — you only need its builds if you want to check your certificate elsewhere.")
+                Text("Import the certificate you already sign with and SideDeck installs every app and update itself, straight to the Home Screen. kSign stays installed and available — SideDeck only uses it if you pick it as the engine.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

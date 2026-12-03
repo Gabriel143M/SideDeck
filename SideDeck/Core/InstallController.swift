@@ -92,14 +92,41 @@ final class InstallController: ObservableObject {
 
     var isBusy: Bool { busyLabel != nil }
 
-    /// Every install goes through SideDeck's own installer, whatever engine is
-    /// selected elsewhere — the app never opens kSign or any other installer.
+    /// SideDeck installs by itself unless another engine was picked on purpose:
+    /// then the download goes to that engine instead of the built-in installer.
     func install(ipa raw: String, name: String, target: InstallTarget) {
         guard let url = webURL(raw) else {
             message = "That listing doesn't have a usable download link."
             return
         }
-        directInstall(url: url, name: name)
+        switch target {
+        case .sideDeck:
+            directInstall(url: url, name: name)
+        case .sideStore, .altStore, .browser:
+            if let problem = Installer.performInstall(ipa: url.absoluteString, target: target) {
+                message = problem
+            }
+        case .kSign, .esign, .liveContainer:
+            handOff(url: url, name: name, target: target)
+        }
+    }
+
+    /// Downloads the build and opens the share sheet, so an engine that takes
+    /// files — kSign, ESign, LiveContainer — can pick it up and install it.
+    private func handOff(url: URL, name: String, target: InstallTarget) {
+        guard busyLabel == nil else { return }
+        busyLabel = "Downloading \(IPADownload.safeName(name))…"
+        Task {
+            do {
+                let file = try await IPADownload.fetch(url, fileName: name)
+                busyLabel = nil
+                share = SharedFile(url: file,
+                                   guidance: "Pick \(target.title) in the share sheet to sign and install this IPA.")
+            } catch {
+                busyLabel = nil
+                message = error.localizedDescription
+            }
+        }
     }
 
     /// SideDeck's own path: download the build, hand it to iOS untouched when it

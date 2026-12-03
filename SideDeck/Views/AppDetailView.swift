@@ -65,7 +65,7 @@ struct AppDetailView: View {
             Button {
                 install()
             } label: {
-                Label("Install with SideDeck", systemImage: "arrow.down.circle.fill")
+                Label("Install with \(store.installTarget.title)", systemImage: "arrow.down.circle.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)

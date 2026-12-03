@@ -6,9 +6,9 @@ import UIKit
 /// or downloads the IPA and hands the file to an engine that imports files
 /// (ESign, LiveContainer).
 ///
-/// kSign is deliberately not one of the choices: every app SideDeck installs is
-/// signed with your certificate inside SideDeck. The case survives only so a
-/// saved engine choice from an older build still decodes.
+/// kSign is one of the choices again, but it is never the default: SideDeck
+/// installs by itself unless you deliberately pick another engine, and then it
+/// hands the download over instead.
 enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     case sideDeck
     case kSign
@@ -35,8 +35,8 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
     /// Engines that import a file instead of accepting a URL.
     var takesDownloadedFile: Bool {
         switch self {
-        case .esign, .liveContainer: return true
-        case .sideDeck, .kSign, .sideStore, .altStore, .browser: return false
+        case .kSign, .esign, .liveContainer: return true
+        case .sideDeck, .sideStore, .altStore, .browser: return false
         }
     }
 
@@ -52,7 +52,7 @@ enum InstallTarget: String, Codable, CaseIterable, Identifiable {
         case .altStore:
             return "AltStore Classic. Needs AltServer running on a computer."
         case .kSign:
-            return "No longer used: SideDeck signs and installs every build itself. Pick any other engine to change that."
+            return "SideDeck downloads the IPA and opens the share sheet — pick kSign there and it signs and installs with the certificate kSign already holds."
         case .esign:
             return "SideDeck downloads the IPA and opens the share sheet — pick ESign, then sign and install it with your certificate."
         case .liveContainer:
@@ -179,9 +179,10 @@ enum Installer {
 }
 
 extension InstallTarget {
-    /// Every engine except kSign, which SideDeck never routes to.
+    /// SideDeck first: it is the default, and the only engine that installs
+    /// without another app.
     static var allCases: [InstallTarget] {
-        [.sideDeck, .sideStore, .altStore, .esign, .liveContainer, .browser]
+        [.sideDeck, .kSign, .sideStore, .altStore, .esign, .liveContainer, .browser]
     }
 }
 

@@ -22,7 +22,7 @@ struct SigningTutorialView: View {
             Step(symbol: "shippingbox.fill",
                  title: "Where kSign comes from",
                  body: "kSign is the signer most people already use. Its builds are published by its developer at github.com/Nyasami/Ksign, and its source is already in Sources — open it there and tap Install to put kSign on this iPhone.",
-                 note: "SideDeck never opens kSign to install anything. Keep it only if you want to check a certificate there or sign apps outside SideDeck.",
+                 note: "SideDeck installs by itself and never opens kSign on its own. To hand installs to kSign instead, pick it in Settings ▸ Install engine.",
                  link: kSignURL),
             Step(symbol: "checkmark.seal.fill",
                  title: "Most apps need no certificate",
@@ -57,7 +57,7 @@ struct SigningTutorialView: View {
             Step(symbol: "checkmark.seal.fill",
                  title: "From here, everything is in-app",
                  body: "Tap Install on any app in Browse and SideDeck downloads it, signs it when it has to, serves it over the local server and hands it to iOS. SideDeck's own releases ship unsigned, so their in-place updates are the one thing that always needs a certificate.",
-                 note: "kSign is never used for installing or updating. Settings ▸ Install engine is there if you ever want another engine for other apps.",
+                 note: "kSign is only used if you pick it in Settings ▸ Install engine — the default stays SideDeck's own installer, for apps and for its own updates.",
                  link: nil)
         ]
     }

@@ -14,11 +14,22 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Installs", value: "SideDeck")
+                    Picker("Engine", selection: Binding(
+                        get: { store.installTarget },
+                        set: { store.setInstallTarget($0) }
+                    )) {
+                        ForEach(InstallTarget.allCases) { target in
+                            Text(label(for: target)).tag(target)
+                        }
+                    }
+
+                    Text(store.installTarget.detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 } header: {
                     Text("Install engine")
                 } footer: {
-                    Text("Every app and every SideDeck update is downloaded and installed by SideDeck itself, re-signed only when the build needs it. kSign is never opened, and no other app is involved.")
+                    Text("SideDeck is the default and the only engine that installs without another app: it re-signs a build only when the build needs it. Pick kSign or another engine and SideDeck downloads the IPA and hands it over instead.")
                 }
 
                 Section {
