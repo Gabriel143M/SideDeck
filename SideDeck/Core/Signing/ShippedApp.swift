@@ -27,7 +27,7 @@ struct ShippedApp {
             case .unreadable:
                 return "That download isn't a readable .ipa."
             case .notSigned:
-                return "This build isn't signed for iOS, or its signing profile has expired, so it only installs after SideDeck signs it. Import a .p12 and its .mobileprovision in Settings ▸ Signing, or pick a listing that ships an already-signed build."
+                return "This build isn't signed for iOS, or its signing profile has expired, so it only installs once something signs it. SideDeck hands it to kSign automatically; import a .p12 and its .mobileprovision in Settings ▸ Signing to sign it here instead."
             }
         }
     }

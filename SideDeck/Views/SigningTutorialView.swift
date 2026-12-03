@@ -16,6 +16,7 @@ struct SigningTutorialView: View {
     }
 
     private let kSignURL = URL(string: "https://github.com/Nyasami/Ksign")!
+    private let appleURL = URL(string: "https://developer.apple.com/account/resources/certificates/list")!
 
     private var steps: [Step] {
         [
@@ -24,6 +25,21 @@ struct SigningTutorialView: View {
                  body: "kSign is the signer most people already use. Its builds are published by its developer at github.com/Nyasami/Ksign, and its source is already in Sources — open it there and tap Install to put kSign on this iPhone.",
                  note: "SideDeck installs by itself and never opens kSign on its own. To hand installs to kSign instead, pick it in Settings ▸ Install engine.",
                  link: kSignURL),
+            Step(symbol: "square.and.arrow.up.fill",
+                 title: "Get the files out of kSign",
+                 body: "If kSign is already signing your apps, it is holding the certificate you need. Open kSign, find its certificate list, pick the certificate you sign with and use its Share / Export button — the wording changes between kSign builds. Choose SideDeck in the share sheet: SideDeck opens on its own import screen with the file already there, and you type the password once.",
+                 note: "kSign and SideDeck keep separate Keychains, so the file has to make that trip itself. Sharing it into SideDeck is the one-tap version. If that kSign build has no export button, use the next step instead.",
+                 link: nil),
+            Step(symbol: "person.badge.key.fill",
+                 title: "Or get them from Apple",
+                 body: "On developer.apple.com open Certificates, Identifiers & Profiles. In Certificates tap + and choose Apple Distribution: it wants a certificate signing request, made in Keychain Access on a Mac (Certificate Assistant ▸ Request a Certificate…) or with OpenSSL. Download the .cer, open it to add it to Keychain, then right-click the certificate ▸ Export ▸ .p12 and pick a password. In Profiles tap + to get the matching .mobileprovision for that certificate and your device.",
+                 note: "A free Apple ID gives 7-day profiles, a paid developer account gives a year, enterprise certificates come from an organisation. Apple decides that, not SideDeck.",
+                 link: appleURL),
+            Step(symbol: "key.fill",
+                 title: "What the password is",
+                 body: "The password belongs to the .p12, not to Apple or to SideDeck: it is the one chosen when the file was exported, or the one written next to the download on a signing service's dashboard. It is used on this iPhone only and is kept in the Keychain. If the file was exported with no password, leave the field empty.",
+                 note: "Wrong password reads as “that password doesn't open this certificate” — nothing is lost, just try again.",
+                 link: nil),
             Step(symbol: "checkmark.seal.fill",
                  title: "Most apps need no certificate",
                  body: "Listings usually ship a build Apple has already signed, and iOS installs those exactly as they are — SideDeck downloads it, serves it over the local address and iOS puts it on the Home Screen. Install any app first: if it works, you never need a certificate for it.",
@@ -32,7 +48,7 @@ struct SigningTutorialView: View {
             Step(symbol: "key.horizontal.fill",
                  title: "A certificate is only for the rest",
                  body: "A build that ships unsigned, or whose signing profile has expired, has to be re-signed before iOS accepts it. For those, import a .p12 plus its .mobileprovision — your certificate issuer sends both, and an Apple Developer account can download them from developer.apple.com.",
-                 note: "A certificate imported inside kSign stays inside kSign's sandbox — SideDeck cannot read it. Ask your issuer for the original .p12 and .mobileprovision.",
+                 note: "A certificate imported inside kSign stays inside kSign's sandbox, so SideDeck can't read it on its own — share the file across, as the previous steps show. Builds that need no signing at all never ask for it.",
                  link: nil),
             Step(symbol: "square.and.arrow.down.fill",
                  title: "Import the .p12 (only if you need it)",
@@ -56,8 +72,8 @@ struct SigningTutorialView: View {
                  link: nil),
             Step(symbol: "checkmark.seal.fill",
                  title: "From here, everything is in-app",
-                 body: "Tap Install on any app in Browse and SideDeck downloads it, signs it when it has to, serves it over the local server and hands it to iOS. SideDeck's own releases ship unsigned, so their in-place updates are the one thing that always needs a certificate.",
-                 note: "kSign is only used if you pick it in Settings ▸ Install engine — the default stays SideDeck's own installer, for apps and for its own updates.",
+                 body: "Tap Install on any app in Browse and SideDeck downloads it, signs it when it has to, serves it over the local server and hands it to iOS. When a build has to be signed and no certificate is imported here, SideDeck doesn't stop you: it opens the share sheet so kSign can sign and install it. That includes SideDeck's own GitHub updates, which always ship unsigned.",
+                 note: "So a certificate is never required: without one, kSign does the signing; with one imported, SideDeck does it and kSign is never opened.",
                  link: nil)
         ]
     }
@@ -117,7 +133,8 @@ struct SigningTutorialView: View {
 
                 if let link = step.link {
                     Link(destination: link) {
-                        Label("Open kSign's releases", systemImage: "arrow.up.right.square")
+                        Label(link == kSignURL ? "Open kSign's releases" : "Open developer.apple.com",
+                              systemImage: "arrow.up.right.square")
                             .font(.footnote.weight(.semibold))
                     }
                 }

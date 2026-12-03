@@ -144,26 +144,44 @@ final class InstallController: ObservableObject {
         Task {
             do {
                 let file = try await IPADownload.fetch(url, fileName: name)
-                let package: SignedPackage
-                if let credentials {
-                    package = try await signOffMainThread(ipa: file, credentials: credentials)
-                } else {
-                    busyLabel = "Checking the build's own signature…"
-                    package = try await packageAsShipped(file)
+                do {
+                    let package: SignedPackage
+                    if let credentials {
+                        package = try await signOffMainThread(ipa: file, credentials: credentials)
+                    } else {
+                        busyLabel = "Checking the build's own signature…"
+                        package = try await packageAsShipped(file)
+                    }
+                    busyLabel = nil
+                    try await local.install(package)
+                } catch {
+                    busyLabel = nil
+                    if credentials == nil, Self.needsSignature(error) {
+                        // No dead end: kSign already holds a certificate, so the
+                        // build goes there instead of asking for a .p12.
+                        share = SharedFile(url: file,
+                                           guidance: "This build has to be signed before iOS takes it, and no certificate is imported in SideDeck. Pick kSign in the share sheet: it signs and installs with the certificate it already holds, and nothing has to be imported here.")
+                    } else if local.isActive {
+                        // Once the install screen is up its own card carries the
+                        // error, so the two never stack.
+                        local.fail(error.localizedDescription)
+                    } else {
+                        message = error.localizedDescription
+                    }
                 }
-                busyLabel = nil
-                try await local.install(package)
             } catch {
                 busyLabel = nil
-                // Once the install screen is up its own card carries the error,
-                // so the two never stack.
-                if local.isActive {
-                    local.fail(error.localizedDescription)
-                } else {
-                    message = error.localizedDescription
-                }
+                message = error.localizedDescription
             }
         }
+    }
+
+    /// A build that arrived unsigned or with a dead profile — the one case where
+    /// SideDeck itself cannot install without a certificate.
+    private static func needsSignature(_ error: Error) -> Bool {
+        guard let failure = error as? ShippedApp.Failure else { return false }
+        if case .notSigned = failure { return true }
+        return false
     }
 
     private var isFailed: Bool {

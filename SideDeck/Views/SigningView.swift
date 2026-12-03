@@ -11,6 +11,7 @@ struct SigningView: View {
     @State private var picking: PickedFile?
     @State private var status: String?
     @State private var statusIsError = false
+    @State private var showGuide = false
 
     private enum PickedFile: String, Identifiable {
         case certificate
@@ -83,6 +84,13 @@ struct SigningView: View {
                     Label("Import .mobileprovision", systemImage: "doc.badge.gearshape")
                 }
 
+                Button {
+                    Haptics.tap()
+                    showGuide = true
+                } label: {
+                    Label("How do I get these files?", systemImage: "questionmark.circle")
+                }
+
                 if signing.hasCertificate || signing.profile != nil {
                     Button(role: .destructive) {
                         signing.removeAll()
@@ -101,7 +109,7 @@ struct SigningView: View {
             } header: {
                 Text("Certificate files")
             } footer: {
-                Text("Type the .p12 password first, then import the certificate. A wildcard App ID (TEAMID.*) signs any app; a locked App ID can only sign its own bundle, and SideDeck renames the app to match when it has to.")
+                Text("Type the .p12 password first (leave it empty if the file has none), then import the certificate. A wildcard App ID (TEAMID.*) signs any app; a locked App ID can only sign its own bundle, and SideDeck renames the app to match when it has to. Not sure where the files come from? Tap “How do I get these files?”.")
             }
 
             Section {
@@ -147,6 +155,9 @@ struct SigningView: View {
         }
         .navigationTitle("Signing")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showGuide) {
+            SigningTutorialView()
+        }
         .sheet(item: $picking) { kind in
             DocumentPicker(types: kind == .certificate ? [.signingCertificate, .data]
                                                       : [.mobileProvision, .data]) { url in
@@ -189,10 +200,8 @@ struct SigningView: View {
     // MARK: Actions
 
     private func importCertificate(_ url: URL) {
-        guard !password.isEmpty else {
-            report("Type the .p12 password first.", error: true)
-            return
-        }
+        // A .p12 exported without a password is legal, so an empty field is
+        // tried as an empty password rather than refused.
         do {
             try signing.importCertificate(from: url, password: password)
             store.setInstallTarget(.sideDeck)
