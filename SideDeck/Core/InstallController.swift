@@ -213,9 +213,9 @@ final class InstallController: ObservableObject {
         }
     }
 
-    /// One tap on an update: fetch the published build, serve it and let iOS
-    /// replace the copy you are using, re-signing it first when the release
-    /// asset isn't already signed.
+    /// One tap on an update. The engine picked in Settings does the work: with
+    /// kSign selected the new build goes to kSign, so an update needs no
+    /// certificate in SideDeck at all.
     func update(to info: UpdateInfo, target: InstallTarget) {
         guard let url = webURL(info.ipaURL) else {
             message = "That release doesn't have a usable IPA link."
@@ -223,14 +223,25 @@ final class InstallController: ObservableObject {
         }
         guard busyLabel == nil, share == nil else { return }
 
-        // The release is signed and installed here, then iOS swaps it in.
-        directInstall(url: url, name: "SideDeck-\(info.version)")
+        let name = "SideDeck-\(info.version)"
+        switch target {
+        case .sideDeck:
+            directInstall(url: url, name: name)
+        case .sideStore, .altStore, .browser:
+            if let problem = Installer.performInstall(ipa: url.absoluteString, target: target) {
+                message = problem
+            }
+        case .kSign, .esign, .liveContainer:
+            handOff(url: url, name: name, target: target)
+        }
     }
 
-    /// Launch-time update: the new build is signed and installed over this copy
-    /// with nothing else involved.
+    /// Launch-time update. Only SideDeck's own installer can do this with
+    /// nothing on screen, and only with a certificate imported; every other
+    /// engine waits for a tap.
     @discardableResult
     func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
+        guard target == .sideDeck else { return false }
         guard busyLabel == nil, share == nil else { return false }
         guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
         directInstall(url: url, name: "SideDeck-\(info.version)")

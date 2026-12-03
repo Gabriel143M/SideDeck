@@ -5,9 +5,11 @@ struct RootView: View {
     @EnvironmentObject private var installer: InstallController
     @EnvironmentObject private var updates: UpdateChecker
     @EnvironmentObject private var local: LocalInstallService
+    @EnvironmentObject private var signing: SigningStore
     @State private var tab: Tab = .browse
     @State private var showRecommendation = false
     @State private var showSetupGuide = false
+    @State private var showSigning = false
 
     enum Tab: Hashable {
         case browse, launcher, sources, settings
@@ -81,6 +83,22 @@ struct RootView: View {
         }
         .sheet(item: $installer.share) { file in
             ShareSheet(url: file.url) { installer.finishShare() }
+        }
+        .sheet(isPresented: $showSigning) {
+            NavigationStack {
+                SigningView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showSigning = false }
+                        }
+                    }
+            }
+        }
+        .onOpenURL { url in
+            let ext = url.pathExtension.lowercased()
+            guard ext == "p12" || ext == "pfx" || ext == "mobileprovision" else { return }
+            signing.accept(url)
+            showSigning = true
         }
         .alert("SideDeck", isPresented: alertBinding) {
             Button("OK", role: .cancel) {

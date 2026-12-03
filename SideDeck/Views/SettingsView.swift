@@ -148,7 +148,7 @@ struct SettingsView: View {
                     if signing.isReady {
                         Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
                     } else {
-                        Text("Automatic updates need your certificate: SideDeck's own releases ship unsigned, so import a certificate in Settings ▸ Signing and each new release signs and installs itself over this copy. Apps that arrive already signed still install without one.")
+                        Text("Automatic updates need your certificate: SideDeck's own releases ship unsigned, so import a certificate in Settings ▸ Signing and each new release signs and installs itself over this copy. Apps that arrive already signed still install without one. With kSign or another engine picked above, an update is handed to that engine instead.")
                     }
                 }
 

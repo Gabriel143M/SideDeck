@@ -12,6 +12,38 @@ final class SigningStore: ObservableObject {
     @Published private(set) var hasCertificate = false
     @Published var errorMessage: String?
 
+    /// A certificate or profile another app handed over — from kSign's export,
+    /// the share sheet, AirDrop or Files — waiting to be imported.
+    struct Incoming: Identifiable, Equatable {
+        let id = UUID()
+        let url: URL
+        var name: String { url.lastPathComponent }
+        var isProfile: Bool { url.pathExtension.lowercased() == "mobileprovision" }
+    }
+
+    @Published var incoming: Incoming?
+
+    /// Takes a file opened from outside the app. It is copied first: a
+    /// security-scoped URL stops working once the open call returns.
+    func accept(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent("incoming-\(url.lastPathComponent)")
+        do {
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: url, to: destination)
+            incoming = Incoming(url: destination)
+        } catch {
+            errorMessage = "That file couldn't be read: \(error.localizedDescription)"
+        }
+    }
+
+    func discardIncoming() {
+        if let url = incoming?.url { try? FileManager.default.removeItem(at: url) }
+        incoming = nil
+    }
+
     private let folder: URL
     private let passwordAccount = "p12-password"
     private var cachedPassword: String?

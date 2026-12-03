@@ -21,6 +21,35 @@ struct SigningView: View {
 
     var body: some View {
         Form {
+            if let incoming = signing.incoming {
+                Section {
+                    LabeledContent(incoming.isProfile ? "Profile received" : "Certificate received",
+                                   value: incoming.name)
+
+                    if incoming.isProfile {
+                        Button {
+                            importProfile(incoming.url)
+                            signing.discardIncoming()
+                        } label: {
+                            Label("Import this profile", systemImage: "doc.badge.gearshape")
+                        }
+                    } else {
+                        SecureField("Certificate password", text: $password)
+                            .textContentType(.password)
+
+                        Button {
+                            importCertificate(incoming.url)
+                        } label: {
+                            Label("Import this certificate", systemImage: "key.horizontal")
+                        }
+                    }
+                } header: {
+                    Text("Sent to SideDeck")
+                } footer: {
+                    Text("Type the password kSign (or whoever issued the .p12) uses, then import it once. SideDeck keeps it on this iPhone and signs every app and every update with it from then on — no other app is opened.")
+                }
+            }
+
             Section {
                 LabeledContent("Certificate", value: signing.certificateName ?? "Not needed")
 
@@ -35,7 +64,7 @@ struct SigningView: View {
             } header: {
                 Text("Signing certificate (optional)")
             } footer: {
-                Text("Only needed for builds that don't arrive already signed. Your .p12 and .mobileprovision stay on this iPhone — nothing is uploaded, and no other signing app is needed.")
+                Text("Only needed for builds that don't arrive already signed. Your .p12 and .mobileprovision stay on this iPhone — nothing is uploaded, and no other signing app is needed. How long it lasts is Apple's decision, not SideDeck's: about 7 days on a free Apple ID, a year on a paid developer or enterprise account.")
             }
 
             Section {
@@ -167,6 +196,7 @@ struct SigningView: View {
         do {
             try signing.importCertificate(from: url, password: password)
             store.setInstallTarget(.sideDeck)
+            signing.discardIncoming()
             report("Certificate imported. SideDeck will sign and install apps itself.", error: false)
         } catch {
             report(error.localizedDescription, error: true)
