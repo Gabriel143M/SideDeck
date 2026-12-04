@@ -53,10 +53,12 @@ final class StoreModel: ObservableObject {
     /// recommendation is seeded, not just the four biggest: they all answered
     /// with a valid document on 2 December 2026, and every app in them is built
     /// and published by its own developer.
-    static var defaultSourceURLs: [String] { RecommendedSource.all.map(\.url) }
+    /// The GitHub list leads, because it asks each project directly instead of
+    /// trusting a third-party document.
+    static var defaultSourceURLs: [String] { [GitHubIPAs.sourceURL] + RecommendedSource.all.map(\.url) }
 
     /// Bumped whenever new sources should be added to an existing install.
-    static let sourceSeedVersion = 3
+    static let sourceSeedVersion = 4
 
     @Published private(set) var sources: [SourceRecord] = []
     /// Apple's artwork for apps whose source shipped none, keyed by bundle id.
@@ -202,7 +204,7 @@ final class StoreModel: ObservableObject {
         } else {
             let reason = loaded.failure ?? StoreError.notASource.localizedDescription
             sources[index].lastError = reason
-            lastError = "Couldn't load \(sources[index].url) — \(reason)"
+            lastError = "Couldn't load \(Self.displayURL(sources[index].url)) — \(reason)"
         }
         save()
     }
@@ -432,6 +434,14 @@ final class StoreModel: ObservableObject {
         }
     }
 
+    /// What a source's address should say on screen. The GitHub list has no
+    /// document behind it, so its internal URL would mean nothing to a reader.
+    static func displayURL(_ raw: String) -> String {
+        raw.lowercased().hasPrefix("sidedeck+github://")
+            ? "github.com · straight from each project's releases"
+            : raw
+    }
+
     /// "https://example.com/source.json" — comparable regardless of a trailing
     /// slash or the scheme being written out.
     static func normalised(_ raw: String) -> String {
@@ -452,6 +462,15 @@ final class StoreModel: ObservableObject {
     /// Downloads and decodes one source document. Static so refresh requests
     /// can run in parallel without touching the store from another task.
     nonisolated private static func load(from url: URL) async -> (source: AltSource?, failure: String?) {
+        // The GitHub list is assembled rather than downloaded: it is built from
+        // each project's own releases, one request per project.
+        if url.absoluteString.lowercased().hasPrefix("sidedeck+github://") {
+            guard let source = await GitHubIPAs.document() else {
+                return (nil, "GitHub didn't answer with any releases. Pull to refresh.")
+            }
+            return (source, nil)
+        }
+
         do {
             var request = URLRequest(url: url)
             request.timeoutInterval = 30

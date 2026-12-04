@@ -174,7 +174,7 @@ struct SourcesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(record.cached?.name ?? "Loading…")
                         .font(.headline)
-                    Text(record.url)
+                    Text(StoreModel.displayURL(record.url))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
