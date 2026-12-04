@@ -39,9 +39,6 @@ enum GitHubIPAs {
         Project(repo: "mattermost/mattermost-mobile", name: "Mattermost",
                 bundleID: "com.mattermost.rn", developer: "Mattermost",
                 category: "productivity"),
-        Project(repo: "localsend/localsend", name: "LocalSend",
-                bundleID: "org.localsend.localsendApp", developer: "LocalSend",
-                category: "utilities"),
         Project(repo: "hiddify/hiddify-app", name: "Hiddify",
                 bundleID: "apple.hiddify.com", developer: "Holistic Resilience",
                 category: "utilities"),
@@ -156,7 +153,9 @@ enum GitHubIPAs {
     // MARK: - One project
 
     private static func app(for project: Project) async -> StoreApp? {
-        guard let url = URL(string: "https://api.github.com/repos/\(project.repo)/releases?per_page=5"),
+        // Enough history that a project which only attaches an .ipa to some
+        // of its releases still resolves, without pulling its whole timeline.
+        guard let url = URL(string: "https://api.github.com/repos/\(project.repo)/releases?per_page=30"),
               let data = try? await get(url),
               let releases = try? JSONDecoder().decode([Release].self, from: data) else {
             return nil
