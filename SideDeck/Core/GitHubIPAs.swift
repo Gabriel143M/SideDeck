@@ -22,9 +22,22 @@ enum GitHubIPAs {
     }
 
     /// Verified on 4 December 2026 against the GitHub releases API: each of
-    /// these attaches an `.ipa` to a release, and the bundle id is the one its
-    /// own build settings produce.
+    /// these attaches an `.ipa` to a release. The bundle id is the App Store's
+    /// where the project ships there too, so its store page can point at the
+    /// build the project publishes itself.
     static let projects: [Project] = [
+        Project(repo: "TelegramMessenger/Telegram-iOS", name: "Telegram",
+                bundleID: "ph.telegra.Telegraph", developer: "Telegram FZ-LLC",
+                category: "social"),
+        Project(repo: "mattermost/mattermost-mobile", name: "Mattermost",
+                bundleID: "com.mattermost.rn", developer: "Mattermost",
+                category: "productivity"),
+        Project(repo: "hiddify/hiddify-app", name: "Hiddify",
+                bundleID: "apple.hiddify.com", developer: "Holistic Resilience",
+                category: "utilities"),
+        Project(repo: "moonlight-stream/moonlight-ios", name: "Moonlight",
+                bundleID: "com.moonlight-stream.Moonlight", developer: "Moonlight Stream",
+                category: "entertainment"),
         Project(repo: "rileytestut/Delta", name: "Delta",
                 bundleID: "com.rileytestut.Delta", developer: "Riley Testut",
                 category: "emulators"),
