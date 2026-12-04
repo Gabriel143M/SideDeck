@@ -84,10 +84,13 @@ final class InstallController: ObservableObject {
 
     private let signing: SigningStore
     private let local: LocalInstallService
+    /// What SideDeck installed, so the store can offer those apps their next build.
+    private let installed: InstalledApps
 
-    init(signing: SigningStore, local: LocalInstallService) {
+    init(signing: SigningStore, local: LocalInstallService, installed: InstalledApps) {
         self.signing = signing
         self.local = local
+        self.installed = installed
     }
 
     var isBusy: Bool { busyLabel != nil }
@@ -159,6 +162,12 @@ final class InstallController: ObservableObject {
                     busyLabel = nil
                     do {
                         try await local.install(package)
+                        // iOS is installing it now, so remember the build: this
+                        // is what the store compares a newer listing against.
+                        installed.record(bundleID: package.bundleIdentifier,
+                                         name: package.appName,
+                                         version: package.version,
+                                         ipaURL: url.absoluteString)
                     } catch {
                         // The build itself is fine here; the phone refused the
                         // local install, so that error belongs on screen.

@@ -5,6 +5,9 @@ import UIKit
 /// `.ipa` — each developer's own release, signed with your own certificate.
 /// No App Store links: nothing appears here that cannot be downloaded as a file.
 struct AppStoreView: View {
+    @EnvironmentObject private var store: StoreModel
+    @EnvironmentObject private var installer: InstallController
+    @EnvironmentObject private var installed: InstalledApps
     @StateObject private var catalog = IPAStore()
     @State private var query = ""
 
@@ -16,11 +19,20 @@ struct AppStoreView: View {
         catalog.sections(matching: query)
     }
 
+    /// Apps SideDeck installed that a source now lists with a newer build.
+    private var updates: [AppUpdate] {
+        catalog.updates(installed: installed.apps)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     intro
+
+                    if !updates.isEmpty {
+                        updatesSection
+                    }
 
                     if !catalog.apps.isEmpty {
                         shelfChips
@@ -61,6 +73,30 @@ struct AppStoreView: View {
             }
             .task { await catalog.load() }
         }
+    }
+
+    // MARK: Updates
+
+    private var updatesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Updates",
+                          subtitle: updates.count == 1
+                          ? "1 installed app has a newer build"
+                          : "\(updates.count) installed apps have a newer build",
+                          symbol: "arrow.down.circle.fill")
+
+            ForEach(updates) { update in
+                UpdateRow(update: update) { install(update) }
+            }
+        }
+    }
+
+    /// Updates install exactly like a first install: the same engine, the same
+    /// in-app signer, and iOS replaces the old build on the Home Screen.
+    private func install(_ update: AppUpdate) {
+        guard let raw = update.hit.app.ipaURL else { return }
+        Haptics.tap()
+        installer.install(ipa: raw, name: update.hit.app.name, target: store.installTarget)
     }
 
     // MARK: Header
@@ -159,6 +195,56 @@ struct AppStoreView: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 50)
         .padding(.horizontal, 24)
+    }
+}
+
+// MARK: - Update row
+
+/// An installed app with a newer build: what you have, what is waiting, and one
+/// button that installs it.
+struct UpdateRow: View {
+    let update: AppUpdate
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            IconView(url: update.hit.app.iconURL, name: update.hit.app.name, size: 52)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(update.hit.app.name)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+
+                Text("v\(update.installed.version ?? "—") → v\(update.version)")
+                    .font(.caption)
+                    .foregroundStyle(Theme.accent)
+
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Button("Update", action: action)
+                .font(.caption.weight(.bold))
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .controlSize(.small)
+        }
+        .padding(11)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if let size = update.hit.app.resolvedSize, size > 0 { parts.append(formattedBytes(size)) }
+        parts.append(update.hit.sourceName)
+        return parts.joined(separator: " · ")
     }
 }
 

@@ -6,6 +6,7 @@ struct RootView: View {
     @EnvironmentObject private var updates: UpdateChecker
     @EnvironmentObject private var local: LocalInstallService
     @EnvironmentObject private var signing: SigningStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab = .browse
     @State private var showSigning = false
     @State private var showCertificateNotice = false
@@ -55,6 +56,12 @@ struct RootView: View {
                 showCertificateNotice = true
             }
             await updates.checkIfNeeded()
+        }
+        .onChange(of: scenePhase) { phase in
+            // A release published while SideDeck was in the background is
+            // picked up when the app comes back, not only on the next launch.
+            guard phase == .active else { return }
+            Task { await updates.checkIfNeeded() }
         }
         .onChange(of: updates.availableUpdate) { info in
             guard let info, store.autoUpdateOfferedVersion != info.version else { return }
@@ -233,9 +240,34 @@ private struct LocalInstallCard: View {
 }
 
 #Preview {
-    RootView()
-        .environmentObject(StoreModel())
-        .environmentObject(InstallController(signing: SigningStore(), local: LocalInstallService()))
-        .environmentObject(UpdateChecker())
-        .environmentObject(LocalInstallService())
+    RootViewPreview()
+}
+
+private struct RootViewPreview: View {
+    @StateObject private var installed: InstalledApps
+    @StateObject private var signing: SigningStore
+    @StateObject private var local: LocalInstallService
+    @StateObject private var installer: InstallController
+
+    init() {
+        let installed = InstalledApps()
+        let signing = SigningStore()
+        let local = LocalInstallService()
+        _installed = StateObject(wrappedValue: installed)
+        _signing = StateObject(wrappedValue: signing)
+        _local = StateObject(wrappedValue: local)
+        _installer = StateObject(wrappedValue: InstallController(signing: signing,
+                                                               local: local,
+                                                               installed: installed))
+    }
+
+    var body: some View {
+        RootView()
+            .environmentObject(StoreModel())
+            .environmentObject(signing)
+            .environmentObject(local)
+            .environmentObject(installer)
+            .environmentObject(installed)
+            .environmentObject(UpdateChecker())
+    }
 }

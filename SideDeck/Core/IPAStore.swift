@@ -1,6 +1,15 @@
 import Foundation
 import Combine
 
+/// An app SideDeck already installed whose source now has a newer build.
+struct AppUpdate: Identifiable, Hashable {
+    let installed: InstalledApp
+    let hit: AppHit
+    let version: String
+
+    var id: String { installed.id + "|" + version }
+}
+
 /// The catalog behind the App Store tab.
 ///
 /// It is not Apple's storefront: every listing here is an `.ipa` that SideDeck
@@ -131,6 +140,25 @@ final class IPAStore: ObservableObject {
         guard let category else { return apps.count }
         return apps.reduce(0) { total, hit in
             total + (hit.app.resolvedCategory == category ? 1 : 0)
+        }
+    }
+
+    // MARK: Updates
+
+    /// Apps SideDeck installed whose source now lists a newer build. The compare
+    /// uses the plain version number, not the build suffix, so a rebuilt copy of
+    /// the same version is not offered as an update.
+    func updates(installed: [InstalledApp]) -> [AppUpdate] {
+        installed.compactMap { record in
+            guard let hit = apps.first(where: {
+                $0.app.bundleIdentifier.caseInsensitiveCompare(record.bundleID) == .orderedSame
+            }) else { return nil }
+
+            guard let version = hit.app.latestVersion?.version ?? hit.app.displayVersion,
+                  let current = record.version,
+                  UpdateChecker.isNewer(version, than: current) else { return nil }
+
+            return AppUpdate(installed: record, hit: hit, version: version)
         }
     }
 

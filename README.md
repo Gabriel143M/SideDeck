@@ -17,7 +17,9 @@ AltStore, ESign or LiveContainer with one tap.
   Every URL was checked on 4 December 2026.
 - **The App Store tab is a shop of `.ipa` files**, not a window on Apple's store. Every
   listing in it can be downloaded, signed with your certificate and installed; there are
-  no App Store links and nothing that cannot be installed from a file.
+  no App Store links and nothing that cannot be installed from a file. It also keeps the
+  apps SideDeck installed and shows an **Updates** section when a source has a newer
+  build, which installs in the app just like a first install.
 - Only catalogs whose apps are built and published by their own developers are listed.
   The large "complete" repositories (apptesters, CyPwn, Omni, QuantumSource) are signing-
   service mirrors of paid App Store apps, so they are deliberately excluded.
@@ -132,7 +134,7 @@ so plan for two more — or use a paid developer account for more.
 | Tab | What it does |
 | --- | --- |
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
-| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. Every row shows the version and the size of the file you would download. |
+| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. Every row shows the version and the size of the file you would download, and an **Updates** section lists newer builds of the apps you installed — one tap replaces them in place. |
 | **Sources** | Add any AltStore/SideStore source URL, or one tap from 50 verified recommendations, refresh, delete. |
 | **Settings** | Pick the install engine (SideDeck / kSign / SideStore / AltStore / ESign / LiveContainer / Safari), import your signing certificate, install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
