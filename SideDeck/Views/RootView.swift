@@ -9,6 +9,9 @@ struct RootView: View {
     @State private var tab: Tab = .browse
     @State private var showSigning = false
     @State private var showCertificateNotice = false
+    @State private var showUpdatePrompt = false
+    /// An update arrived while the first-launch alert was up; it waits its turn.
+    @State private var pendingUpdatePrompt = false
 
     enum Tab: Hashable {
         case browse, store, sources, settings
@@ -35,8 +38,13 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .alert("Certificate may not work", isPresented: $showCertificateNotice) {
-            Button("Open Settings") { tab = .settings }
-            Button("OK", role: .cancel) { }
+            Button("Open Settings") {
+                tab = .settings
+                showPendingUpdateIfNeeded()
+            }
+            Button("OK", role: .cancel) {
+                showPendingUpdateIfNeeded()
+            }
         } message: {
             Text("A build that isn't already signed needs your own certificate. Settings explains how to get it out of kSign.")
         }
@@ -49,10 +57,14 @@ struct RootView: View {
             await updates.checkIfNeeded()
         }
         .onChange(of: updates.availableUpdate) { info in
-            guard let info, store.autoUpdateWithKSign,
-                  store.autoUpdateOfferedVersion != info.version else { return }
-            if installer.autoUpdate(info, target: store.installTarget) {
+            guard let info, store.autoUpdateOfferedVersion != info.version else { return }
+            // A normal app updates itself in place when it can. When it can't
+            // — no certificate yet, or silent updates switched off — the
+            // update screen asks, and one tap still installs it here.
+            if store.autoUpdateWithKSign, installer.autoUpdate(info) {
                 store.markAutoUpdateOffered(info.version)
+            } else {
+                requestUpdatePrompt()
             }
         }
         .overlay {
@@ -68,6 +80,11 @@ struct RootView: View {
                 .padding(22)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .padding(40)
+            }
+        }
+        .sheet(isPresented: $showUpdatePrompt) {
+            if let info = updates.availableUpdate {
+                UpdateSheet(info: info)
             }
         }
         .sheet(item: $installer.share) { file in
@@ -96,6 +113,26 @@ struct RootView: View {
             }
         } message: {
             Text(alertText)
+        }
+    }
+
+    /// The first-launch certificate alert owns the screen at that moment, so
+    /// the update screen is held back until it has been dismissed.
+    private func requestUpdatePrompt() {
+        if showCertificateNotice {
+            pendingUpdatePrompt = true
+        } else {
+            showUpdatePrompt = true
+        }
+    }
+
+    private func showPendingUpdateIfNeeded() {
+        guard pendingUpdatePrompt else { return }
+        pendingUpdatePrompt = false
+        Task {
+            // Let the alert finish dismissing before the sheet slides up.
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            showUpdatePrompt = true
         }
     }
 

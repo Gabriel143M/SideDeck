@@ -104,7 +104,7 @@ struct BrowseView: View {
 
             Button("Update") {
                 Haptics.tap()
-                installer.update(to: info, target: store.installTarget)
+                installer.update(to: info)
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.accent)

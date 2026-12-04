@@ -227,35 +227,24 @@ final class InstallController: ObservableObject {
         }
     }
 
-    /// One tap on an update. The engine picked in Settings does the work: with
-    /// kSign selected the new build goes to kSign, so an update needs no
-    /// certificate in SideDeck at all.
-    func update(to info: UpdateInfo, target: InstallTarget) {
+    /// One tap on an update, and it happens in the app: download, sign,
+    /// install, done. The engine picked in Settings is for other apps, not for
+    /// SideDeck itself. When the build can't be signed here, the share sheet
+    /// opens with kSign instead, so the button never just sits there.
+    func update(to info: UpdateInfo) {
         guard let url = webURL(info.ipaURL) else {
             message = "That release doesn't have a usable IPA link."
             return
         }
         guard busyLabel == nil, share == nil else { return }
-
-        let name = "SideDeck-\(info.version)"
-        switch target {
-        case .sideDeck:
-            directInstall(url: url, name: name)
-        case .sideStore, .altStore, .browser:
-            if let problem = Installer.performInstall(ipa: url.absoluteString, target: target) {
-                message = problem
-            }
-        case .kSign, .esign, .liveContainer:
-            handOff(url: url, name: name, target: target)
-        }
+        directInstall(url: url, name: "SideDeck-\(info.version)")
     }
 
     /// Launch-time update. Only SideDeck's own installer can do this with
-    /// nothing on screen, and only with a certificate imported; every other
-    /// engine waits for a tap.
+    /// nothing on screen, and only with a certificate imported; without one
+    /// the update screen asks, and kSign takes the file from the share sheet.
     @discardableResult
-    func autoUpdate(_ info: UpdateInfo, target: InstallTarget) -> Bool {
-        guard target == .sideDeck else { return false }
+    func autoUpdate(_ info: UpdateInfo) -> Bool {
         guard busyLabel == nil, share == nil else { return false }
         guard signing.credentials != nil, let url = webURL(info.ipaURL) else { return false }
         directInstall(url: url, name: "SideDeck-\(info.version)")

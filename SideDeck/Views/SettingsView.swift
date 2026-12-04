@@ -87,7 +87,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Install updates automatically", isOn: Binding(
+                    Toggle("Update automatically in the app", isOn: Binding(
                         get: { store.autoUpdateWithKSign },
                         set: { store.setAutoUpdate($0) }
                     ))
@@ -114,7 +114,7 @@ struct SettingsView: View {
 
                         Button {
                             Haptics.tap()
-                            installer.update(to: info, target: store.installTarget)
+                            installer.update(to: info)
                         } label: {
                             Label("Update to \(info.version)", systemImage: "arrow.down.circle")
                         }
@@ -141,9 +141,9 @@ struct SettingsView: View {
                     Text("Updates")
                 } footer: {
                     if signing.isReady {
-                        Text("Automatic updates install themselves as soon as a newer release exists: SideDeck downloads it, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it installs.")
+                        Text("New releases install themselves inside SideDeck: it downloads the release, signs it with your certificate and hands it to iOS, which replaces this copy. Keep SideDeck open while it finishes. Switched off, the software update screen appears on launch and one tap does the same thing.")
                     } else {
-                        Text("Automatic updates need your certificate: SideDeck's own releases ship unsigned, so import a certificate in Settings ▸ Signing and each new release signs and installs itself over this copy. Apps that arrive already signed still install without one. With kSign or another engine picked above, an update is handed to that engine instead.")
+                        Text("SideDeck's own releases ship unsigned, so an update needs your certificate before iOS will install it. Import one in Settings ▸ Signing and updates install themselves in the app. Without one, Update now downloads the release and opens kSign in the share sheet.")
                     }
                 }
 
