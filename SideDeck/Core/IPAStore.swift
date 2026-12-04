@@ -73,6 +73,9 @@ final class IPAStore: ObservableObject {
                 // A listing without a download link is not installable, so it
                 // has no place in a store made of .ipa files.
                 guard app.ipaURL != nil else { continue }
+                // A patched copy of somebody else's App Store app is not a
+                // listing this store can hand out.
+                guard !Self.isPatchedAppStoreCopy(app) else { continue }
                 let key = app.bundleIdentifier.lowercased()
                 let hit = AppHit(sourceID: id, sourceName: source.name, app: app)
                 if let existing = byBundle[key] {
@@ -207,6 +210,71 @@ final class IPAStore: ObservableObject {
                 || AppIconPolicy.isPersonalPhoto(apps[index].app.iconURL ?? "") else { continue }
             apps[index].app.iconURL = url
         }
+    }
+
+    // MARK: Popular
+
+    /// The apps people actually come looking for, in the order they lead the
+    /// shop. Only the ones the catalog has are shown.
+    static let popularBundleIDs: [String] = [
+        "ph.telegra.Telegraph",
+        "org.spotube.spotube.Spotube",
+        "stream.yattee.app",
+        "com.moonlight-stream.Moonlight",
+        "com.rileytestut.Delta",
+        "org.ppsspp.ppsspp",
+        "com.utmapp.UTM",
+        "app.ish.iSH",
+        "app.aidoku.Aidoku",
+        "org.jellyfin.swiftfin",
+        "com.audiobookshelf.app",
+        "org.open-archive.save",
+        "net.kdt.pojavlauncher",
+        "com.rileytestut.AltStore",
+        "com.sidestore.sidestore",
+        "thewonderofyou.Feather",
+        "thebaselab.VS-Code",
+        "com.libretro.RetroArchiOS11",
+        "me.oatmealdome.dolphinios-njb",
+        "org.provenance-emu.provenance",
+        "io.bluewallet.bluewallet",
+        "com.bitwarden.authenticator",
+        "com.mattermost.rn",
+        "chat.rocket.ios",
+        "com.xitrix.iTorrent2"
+    ]
+
+    /// The well-known apps the catalog has, for the rail at the top of the shop.
+    func popular(limit: Int = 16) -> [AppHit] {
+        var byBundle: [String: AppHit] = [:]
+        for hit in apps {
+            let key = hit.app.bundleIdentifier.lowercased()
+            if byBundle[key] == nil { byBundle[key] = hit }
+        }
+        let ordered = Self.popularBundleIDs.compactMap { byBundle[$0.lowercased()] }
+        return Array(ordered.prefix(limit))
+    }
+
+    // MARK: Patched App Store copies
+
+    /// Bundle ids that belong to an App Store app. A listing filed under one of
+    /// these is a patched copy of that app — a tweaked Instagram, Discord mods, a
+    /// YouTube with the ads removed — not something its developer published.
+    /// SideDeck signs whatever it installs, so listing one would mean handing out
+    /// a modified App Store binary. They never reach the shop.
+    static let appStoreBundleIDs: Set<String> = [
+        "com.burbn.instagram",
+        "com.hammerandchisel.discord",
+        "com.atebits.tweetie2",
+        "com.google.ios.youtube",
+        "tv.twitch",
+        "com.christianselig.apollo",
+        "com.verback.ytlite",
+        "it.ned.appdb-ios"
+    ]
+
+    static func isPatchedAppStoreCopy(_ app: StoreApp) -> Bool {
+        appStoreBundleIDs.contains(app.bundleIdentifier.lowercased())
     }
 
     // MARK: Bits

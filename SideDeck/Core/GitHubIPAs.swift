@@ -22,8 +22,7 @@ enum GitHubIPAs {
     }
 
     /// Verified on 4 December 2026 by downloading each project's own `.ipa` and
-    /// reading its Info.plist (or the Xcode project that builds it), so every
-    /// bundle id below is the one iOS sees.
+    /// reading its Info.plist, so every bundle id below is the one iOS sees.
     /// Where the app also ships on the App Store, that page can point at the
     /// build the project publishes itself.
     static let projects: [Project] = [
@@ -139,13 +138,85 @@ enum GitHubIPAs {
                 category: "developer"),
         Project(repo: "UTMApp/UTM", name: "UTM",
                 bundleID: "com.utmapp.UTM", developer: "Turing Software",
-                category: "utilities")
+                category: "utilities"),
+
+        // More apps that publish their own builds, same check: the newest
+        // release was downloaded and its Info.plist read for the bundle id.
+        Project(repo: "team-spotube/spotube", name: "Spotube",
+                bundleID: "org.spotube.spotube.Spotube", developer: "Team Spotube",
+                category: "music"),
+        Project(repo: "OpenArchive/Save-App-iOS", name: "Save",
+                bundleID: "org.open-archive.save", developer: "Open Archive",
+                category: "utilities"),
+        Project(repo: "donutware/fladder", name: "Fladder",
+                bundleID: "nl.jknaapen.fladder", developer: "Donutware",
+                category: "entertainment"),
+        Project(repo: "nearframe/openparsec", name: "OpenParsec",
+                bundleID: "com.aigch.OpenParsec", developer: "NearFrame",
+                category: "entertainment"),
+        Project(repo: "kzahel/jstorrent", name: "JSTorrent",
+                bundleID: "com.jstorrent.ios", developer: "Kevin Zahel",
+                category: "utilities"),
+        Project(repo: "nekohasekai/open-screen-sharing", name: "Screen Sharing",
+                bundleID: "io.nekohasekai.screensharing", developer: "nekohasekai",
+                category: "utilities"),
+        Project(repo: "minh-ton/reynard-browser", name: "Reynard",
+                bundleID: "com.minh-ton.Reynard", developer: "Minh Ton",
+                category: "utilities"),
+        Project(repo: "ishtiaq156/stats", name: "Stats",
+                bundleID: "com.ishtiaqsyed.StatsForIOS", developer: "Ishtiaq Syed",
+                category: "utilities"),
+        Project(repo: "kianuni/camlo", name: "Camlo",
+                bundleID: "com.kianuni.Camlo", developer: "Kianuni",
+                category: "photoVideo"),
+        Project(repo: "geode-sdk/ios-launcher", name: "Geode",
+                bundleID: "com.geode.launcher", developer: "Geode SDK",
+                category: "games"),
+        Project(repo: "maftymanicemu/dukex", name: "DukeX",
+                bundleID: "com.mafty.dukex", developer: "Mafty",
+                category: "games"),
+        Project(repo: "joematt/ifly-releases", name: "iFly",
+                bundleID: "com.joemattiello.iFly", developer: "Joemattiello",
+                category: "emulators"),
+        Project(repo: "leviidev/fathom", name: "Fathom",
+                bundleID: "app.fathom.emulator", developer: "leviidev",
+                category: "emulators"),
+        Project(repo: "xmiguel911x/psx3ios", name: "PSX3IOS",
+                bundleID: "com.miguel.psx3ios", developer: "Miguel",
+                category: "emulators"),
+        Project(repo: "suwayomi/suwayomi-tsumiru", name: "Tsumiru",
+                bundleID: "com.suwayomi.tachideskSorayomi", developer: "Suwayomi",
+                category: "books"),
+        Project(repo: "aayush2622/dartotsu", name: "Dartotsu",
+                bundleID: "ani.aayush262.dartotsu", developer: "Aayush",
+                category: "entertainment"),
+        Project(repo: "open-ani/animeko", name: "Animeko",
+                bundleID: "org.animeko.animeko", developer: "Ani",
+                category: "entertainment"),
+        Project(repo: "RyanYuuki/AnymeX", name: "AnymeX",
+                bundleID: "com.ryan.anymex", developer: "Ryan Yuuki",
+                category: "entertainment"),
+        Project(repo: "dupitydumb/Audion", name: "Audion",
+                bundleID: "com.audionplayer.audion", developer: "dupitydumb",
+                category: "music"),
+        Project(repo: "adarsh0s/Nebula", name: "Nebula",
+                bundleID: "adar.sh.nebula", developer: "adarsh0s",
+                category: "utilities"),
+        Project(repo: "imxieyi/Kernarium", name: "Andarium",
+                bundleID: "com.imxieyi.andarium", developer: "imxieyi",
+                category: "developer"),
+        Project(repo: "thorethy1/InputPilot", name: "InputPilot",
+                bundleID: "com.thorethy.inputpilot", developer: "thorethy1",
+                category: "utilities"),
+        Project(repo: "Kyosee/venera", name: "VeneraX",
+                bundleID: "io.github.kyosee.venera", developer: "Kyosee",
+                category: "books")
     ]
 
     /// Building this list costs one GitHub request per project, and an
     /// unauthenticated client only gets 60 an hour. Browse and the App Store tab
     /// both want it, so one build is shared for ten minutes instead of each tab
-    /// asking GitHub the same 36 questions again.
+    /// asking GitHub the same questions again.
     private struct CacheEntry {
         var builtAt: Date
         var source: AltSource?

@@ -24,6 +24,16 @@ struct AppStoreView: View {
         catalog.updates(installed: installed.apps)
     }
 
+    /// The well-known apps the shop has, shown as a rail so the tab opens on
+    /// apps people recognise instead of a wall of niche tools.
+    private var popular: [AppHit] {
+        catalog.popular()
+    }
+
+    private var showsPopular: Bool {
+        catalog.shelfID == "all" && !isSearching && !popular.isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -32,6 +42,10 @@ struct AppStoreView: View {
 
                     if !updates.isEmpty {
                         updatesSection
+                    }
+
+                    if showsPopular {
+                        popularRail
                     }
 
                     if !catalog.apps.isEmpty {
@@ -97,6 +111,35 @@ struct AppStoreView: View {
         guard let raw = update.hit.app.ipaURL else { return }
         Haptics.tap()
         installer.install(ipa: raw, name: update.hit.app.name, target: store.installTarget)
+    }
+
+    // MARK: Popular
+
+    private var popularRail: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Popular apps",
+                          subtitle: "The names everyone knows, each one a real .ipa",
+                          symbol: "flame.fill")
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(popular) { hit in
+                        NavigationLink(value: hit) {
+                            VStack(spacing: 6) {
+                                IconView(url: hit.app.iconURL, name: hit.app.name, size: 62)
+                                Text(hit.app.name)
+                                    .font(.caption2)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .frame(width: 76)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
     }
 
     // MARK: Header

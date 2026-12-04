@@ -23,6 +23,10 @@ AltStore, ESign or LiveContainer with one tap.
 - Only catalogs whose apps are built and published by their own developers are listed.
   The large "complete" repositories (apptesters, CyPwn, Omni, QuantumSource) are signing-
   service mirrors of paid App Store apps, so they are deliberately excluded.
+- **Patched App Store copies are filtered out on the way in.** A listing filed under an
+  App Store bundle id (a tweaked Instagram, Discord mods, a YouTube with the ads removed)
+  is somebody else's binary, not an app its developer publishes, and SideDeck signs
+  whatever it installs — so those never reach the shop.
 - Add unlimited sources of your own. Nothing is bundled that could point at a dead link.
 
 ## How installing works
@@ -134,7 +138,7 @@ so plan for two more — or use a paid developer account for more.
 | Tab | What it does |
 | --- | --- |
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
-| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. Every row shows the version and the size of the file you would download, and an **Updates** section lists newer builds of the apps you installed — one tap replaces them in place. |
+| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. A **Popular apps** rail opens the tab with the names people know (Telegram, Spotube, Moonlight, Delta, PPSSPP, UTM, iSH, Jellyfin, Aidoku, Audion, Plasma and the rest), then every app follows by category. Every row shows the version and the size of the file you would download, and an **Updates** section lists newer builds of the apps you installed — one tap replaces them in place. |
 | **Sources** | Add any AltStore/SideStore source URL, or one tap from 50 verified recommendations, refresh, delete. |
 | **Settings** | Pick the install engine (SideDeck / kSign / SideStore / AltStore / ESign / LiveContainer / Safari), import your signing certificate, install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
