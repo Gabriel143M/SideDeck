@@ -138,7 +138,7 @@ so plan for two more — or use a paid developer account for more.
 | Tab | What it does |
 | --- | --- |
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
-| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. A **Popular apps** rail opens the tab with the names people know (Telegram, Spotube, Moonlight, Delta, PPSSPP, UTM, iSH, Jellyfin, Aidoku, Audion, Plasma and the rest), then every app follows by category. Every row shows the version and the size of the file you would download, and an **Updates** section lists newer builds of the apps you installed — one tap replaces them in place. |
+| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. A **Popular apps** rail opens the tab with the names people know (Telegram, Spotube, Moonlight, Delta, PPSSPP, UTM, iSH, Jellyfin, Aidoku, Audion and the rest), then every app follows by category. Every row shows the version and the size of the file you would download, and an **Updates** section lists newer builds of the apps you installed — one tap replaces them in place. |
 | **Sources** | Add any AltStore/SideStore source URL, or one tap from 50 verified recommendations, refresh, delete. |
 | **Settings** | Pick the install engine (SideDeck / kSign / SideStore / AltStore / ESign / LiveContainer / Safari), import your signing certificate, install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
