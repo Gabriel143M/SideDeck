@@ -354,13 +354,13 @@ final class StoreModel: ObservableObject {
             // Four at a time: Apple answers fast, but not to a burst of hundreds.
             for _ in 0..<min(4, pending.count) {
                 let key = pending.removeFirst()
-                group.addTask { (key, await AppStoreCatalog.artwork(forBundleID: key)) }
+                group.addTask { (key, await StoreArtwork.lookup(forBundleID: key)) }
             }
             for await result in group {
                 collected.append(result)
                 if !pending.isEmpty {
                     let key = pending.removeFirst()
-                    group.addTask { (key, await AppStoreCatalog.artwork(forBundleID: key)) }
+                    group.addTask { (key, await StoreArtwork.lookup(forBundleID: key)) }
                 }
             }
             return collected

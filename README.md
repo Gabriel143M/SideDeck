@@ -10,14 +10,14 @@ AltStore, ESign or LiveContainer with one tap.
   newer). The only dependencies are [zsign](https://github.com/khcrysalis/Zsign-Package)
   (on-device code signing) and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
   (unpacking and repacking IPAs).
-- **Four sources are seeded on first launch** so Browse is populated immediately:
-  AltGallery (116 open-source apps), Kevin's GitHub Sideload (37), SideStore's Team Picks
-  (23) and AltStore itself (6) — roughly 180 listings, ~160 unique apps.
-- **26 recommended sources** are one tap away in Sources, adding Provenance, UTM,
-  DolphiniOS, PojavLauncher, Geode, Flycast, Manic EMU, StikDebug, RetroSekai, iSH,
-  PokeMMO, Feather, SideStore, Taurine, kSign, RetroArch, Artemis, Framasoft, Cizzuk,
-  iPhanpy, Pixelfed and Spicy Sparks. ~216 listings in total, every URL checked
-  on 2 December 2026.
+- **51 sources are seeded on first launch**: every GitHub project that publishes its own
+  `.ipa`, plus 50 first-party source documents (AltGallery, Kevin's GitHub Sideload,
+  SideStore Team Picks, Provenance, UTM, DolphiniOS, PojavLauncher, Flycast, Manic EMU,
+  StikDebug, iSH, PokeMMO, Feather, kSign, RetroArch, Artemis, Framasoft and more).
+  Every URL was checked on 4 December 2026.
+- **The App Store tab is a shop of `.ipa` files**, not a window on Apple's store. Every
+  listing in it can be downloaded, signed with your certificate and installed; there are
+  no App Store links and nothing that cannot be installed from a file.
 - Only catalogs whose apps are built and published by their own developers are listed.
   The large "complete" repositories (apptesters, CyPwn, Omni, QuantumSource) are signing-
   service mirrors of paid App Store apps, so they are deliberately excluded.
@@ -132,8 +132,8 @@ so plan for two more — or use a paid developer account for more.
 | Tab | What it does |
 | --- | --- |
 | **Browse** | Every app from every source, searchable. Tap for details, screenshots, version, size and **Install**. |
-| **Launcher** | Your own grid of shortcuts. Tap to open; long-press to edit. Apps that aren't installed fall back to their App Store listing. |
-| **Sources** | Add any AltStore/SideStore source URL, or one tap from 13 verified recommendations (~197 listings), refresh, delete. |
+| **App Store** | The whole catalog as installable `.ipa` files: all 51 sources merged, de-duplicated into one listing per app, and filed by category. Every row shows the version and the size of the file you would download. |
+| **Sources** | Add any AltStore/SideStore source URL, or one tap from 50 verified recommendations, refresh, delete. |
 | **Settings** | Pick the install engine (SideDeck / kSign / SideStore / AltStore / ESign / LiveContainer / Safari), import your signing certificate, install any IPA by pasting its link, restore built-in shortcuts, clear caches. |
 
 Bundled shortcuts cover the system apps (App Store, Messages, Mail, Maps, Photos, Files,
@@ -192,15 +192,16 @@ Scripts/make-local-pki.sh   creates the loopback install CA and leaf certificate
 Resources/LocalInstall/     leaf .p12, CA .cer, CA .mobileconfig (bundled into the app)
 SideDeck/
   App/SideDeckApp.swift     entry point
-  Core/                     StoreModel (state + networking), Installer (engines + deep
-                            links), InstallController (download + routing), Theme
+  Core/                     StoreModel (state + networking), IPAStore (the App Store tab's
+                            .ipa catalog), Installer (engines + deep links),
+                            InstallController (download + routing), Theme
   Core/Signing/             SigningStore (certificate + Keychain), ProvisioningProfile,
                             IPASigner (unzip ▸ zsign ▸ repack)
   Core/Install/             LocalHTTPServer, LocalTLSIdentity, LocalInstallService
                             (loopback HTTPS + itms-services hand-off)
   Models/                   AltSource v2 Codable models, LauncherEntry + built-in shortcuts
-  Views/                    Browse, AppDetail, Launcher, Sources, Settings, Signing,
-                            DocumentPicker, components
+  Views/                    Browse, App Store, AppDetail, Sources, Settings, Signing,
+                            UpdateSheet, DocumentPicker, components
   Resources/Assets.xcassets app icon + accent colour
 .github/workflows/          builds the unsigned IPA on macOS
 store/example-source.json   source-file template

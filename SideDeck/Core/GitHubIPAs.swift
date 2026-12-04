@@ -22,7 +22,8 @@ enum GitHubIPAs {
     }
 
     /// Verified on 4 December 2026 by downloading each project's own `.ipa` and
-    /// reading its Info.plist, so every bundle id below is the one iOS sees.
+    /// reading its Info.plist (or the Xcode project that builds it), so every
+    /// bundle id below is the one iOS sees.
     /// Where the app also ships on the App Store, that page can point at the
     /// build the project publishes itself.
     static let projects: [Project] = [
@@ -39,8 +40,17 @@ enum GitHubIPAs {
         Project(repo: "mattermost/mattermost-mobile", name: "Mattermost",
                 bundleID: "com.mattermost.rn", developer: "Mattermost",
                 category: "productivity"),
+        Project(repo: "RocketChat/Rocket.Chat.ReactNative", name: "Rocket.Chat",
+                bundleID: "chat.rocket.ios", developer: "Rocket.Chat",
+                category: "social"),
         Project(repo: "hiddify/hiddify-app", name: "Hiddify",
                 bundleID: "apple.hiddify.com", developer: "Holistic Resilience",
+                category: "utilities"),
+        Project(repo: "XITRIX/iTorrent", name: "iTorrent",
+                bundleID: "com.xitrix.iTorrent2", developer: "XITRIX",
+                category: "utilities"),
+        Project(repo: "bitwarden/authenticator-ios", name: "Bitwarden Authenticator",
+                bundleID: "com.bitwarden.authenticator", developer: "Bitwarden",
                 category: "utilities"),
         Project(repo: "streamyfin/streamyfin", name: "Streamyfin",
                 bundleID: "com.fredrikburmester.streamyfin", developer: "Fredrik Burmester",
@@ -83,6 +93,12 @@ enum GitHubIPAs {
         Project(repo: "iNDS-Team/iNDS", name: "iNDS",
                 bundleID: "net.nerd.iNDS", developer: "iNDS Team",
                 category: "emulators"),
+        Project(repo: "OatmealDome/dolphin-ios", name: "DolphiniOS",
+                bundleID: "me.oatmealdome.DolphiniOS-njb-patreon-beta", developer: "OatmealDome",
+                category: "emulators"),
+        Project(repo: "yoshisuga/MAME4iOS", name: "MAME4iOS",
+                bundleID: "com.example.mame4ios", developer: "yoshisuga",
+                category: "emulators"),
         Project(repo: "vcmi/vcmi", name: "VCMI",
                 bundleID: "eu.vcmi.vcmiclient", developer: "VCMI",
                 category: "games"),
@@ -106,6 +122,15 @@ enum GitHubIPAs {
         Project(repo: "StephenDev0/StikDebug", name: "StikDebug",
                 bundleID: "com.stik.stikdebug", developer: "Stephen",
                 category: "developer"),
+        Project(repo: "altstoreio/AltStore", name: "AltStore",
+                bundleID: "com.rileytestut.AltStore", developer: "Riley Testut",
+                category: "developer"),
+        Project(repo: "khcrysalis/Feather", name: "Feather",
+                bundleID: "thewonderofyou.Feather", developer: "khcrysalis",
+                category: "developer"),
+        Project(repo: "thebaselab/codeapp", name: "Code",
+                bundleID: "thebaselab.VS-Code", developer: "thebaselab",
+                category: "developer"),
         Project(repo: "osy/Jitterbug", name: "Jitterbug",
                 bundleID: "com.osy86.Jitterbug", developer: "osy",
                 category: "developer"),
@@ -117,10 +142,45 @@ enum GitHubIPAs {
                 category: "utilities")
     ]
 
+    /// Building this list costs one GitHub request per project, and an
+    /// unauthenticated client only gets 60 an hour. Browse and the App Store tab
+    /// both want it, so one build is shared for ten minutes instead of each tab
+    /// asking GitHub the same 36 questions again.
+    private struct CacheEntry {
+        var builtAt: Date
+        var source: AltSource?
+    }
+
+    private static let cacheLock = NSLock()
+    private static var cacheEntry: CacheEntry?
+
+    private static func cachedDocument() -> CacheEntry? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        guard let entry = cacheEntry,
+              Date().timeIntervalSince(entry.builtAt) < 600 else { return nil }
+        return entry
+    }
+
+    private static func remember(_ source: AltSource?) {
+        cacheLock.lock()
+        cacheEntry = CacheEntry(builtAt: Date(), source: source)
+        cacheLock.unlock()
+    }
+
+    /// The source document for every project, reusing the last build when it is
+    /// still fresh.
+    static func document() async -> AltSource? {
+        if let entry = cachedDocument() { return entry.source }
+        let source = await buildDocument()
+        remember(source)
+        return source
+    }
+
     /// Builds the source document from every project that answers. A project
     /// that has no `.ipa` in its releases is skipped rather than shown as a
     /// listing with nothing to install.
-    static func document() async -> AltSource? {
+    private static func buildDocument() async -> AltSource? {
         let apps = await withTaskGroup(of: StoreApp?.self) { group -> [StoreApp] in
             for project in projects {
                 group.addTask { await app(for: project) }
