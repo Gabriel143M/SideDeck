@@ -60,7 +60,7 @@ final class StoreModel: ObservableObject {
 
     @Published private(set) var sources: [SourceRecord] = []
     /// Apple's artwork for apps whose source shipped none, keyed by bundle id.
-    @Published private(set) var iconOverrides: [String: String] = []
+    @Published var iconOverrides: [String: String] = [:]
     /// Bundle ids Apple had nothing for, so a refresh doesn't keep asking.
     private var iconMisses: Set<String> = []
     /// The engine for other apps. SideDeck's own signer is the default, so an
