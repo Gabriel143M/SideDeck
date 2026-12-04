@@ -7,9 +7,8 @@ struct RootView: View {
     @EnvironmentObject private var local: LocalInstallService
     @EnvironmentObject private var signing: SigningStore
     @State private var tab: Tab = .browse
-    @State private var showRecommendation = false
-    @State private var showSetupGuide = false
     @State private var showSigning = false
+    @State private var showCertificateNotice = false
 
     enum Tab: Hashable {
         case browse, store, sources, settings
@@ -35,29 +34,19 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .tint(Theme.accent)
+        .alert("Certificate may not work", isPresented: $showCertificateNotice) {
+            Button("Open Settings") { tab = .settings }
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("A build that isn't already signed needs your own certificate. Settings explains how to get it out of kSign.")
+        }
         .task {
-            if !store.hasSeenEngineRecommendation {
-                showRecommendation = true
-            } else if !store.hasSeenSetupGuide {
-                // Installs from before this guide existed get it on the next launch.
-                showSetupGuide = true
+            // One notice on first launch, and nothing else: no tour, no guide.
+            if !store.hasSeenCertificateNotice {
+                store.markCertificateNoticeSeen()
+                showCertificateNotice = true
             }
             await updates.checkIfNeeded()
-        }
-        .fullScreenCover(isPresented: $showRecommendation) {
-            EngineRecommendationView { showRecommendation = false }
-                .environmentObject(store)
-        }
-        .onChange(of: showRecommendation) { showing in
-            // The walkthrough is unmissable: it opens by itself the first time
-            // the app is set up, right after the engine screen closes.
-            if !showing, !store.hasSeenSetupGuide {
-                showSetupGuide = true
-            }
-        }
-        .sheet(isPresented: $showSetupGuide) {
-            SigningTutorialView()
-                .onDisappear { store.markSetupGuideSeen() }
         }
         .onChange(of: updates.availableUpdate) { info in
             guard let info, store.autoUpdateWithKSign,

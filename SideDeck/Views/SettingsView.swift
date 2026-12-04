@@ -8,7 +8,6 @@ struct SettingsView: View {
 
     @State private var ipaLink = ""
     @State private var note: String?
-    @State private var showTutorial = false
 
     var body: some View {
         NavigationStack {
@@ -33,12 +32,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Button {
-                        showTutorial = true
-                    } label: {
-                        Label("Setup guide: signing & kSign", systemImage: "list.number")
-                    }
-
                     NavigationLink {
                         SigningView()
                     } label: {
@@ -48,6 +41,16 @@ struct SettingsView: View {
                     Text("Direct installs")
                 } footer: {
                     Text("A certificate is optional: apps that arrive already signed are installed untouched. Import a .p12 and its .mobileprovision only to re-sign builds that arrive unsigned.")
+                }
+
+                Section {
+                    Text("kSign keeps the certificate inside its own storage, so no other app can read it. Open kSign, find the screen that lists your certificate and look for Share next to it: share it to SideDeck and the import screen opens with the .p12 already there.")
+                    Text("If your kSign build has no Share button, it can't hand the file out — then the certificate has to come from whoever issued it: a signing service's dashboard, or developer.apple.com ▸ Certificates. A .p12 plus its matching .mobileprovision from Files ▸ Downloads, iCloud Drive or a Mail attachment import exactly the same way.")
+                    Text("The password is the one chosen when the .p12 was exported, or the one written next to the download on the issuer's page.")
+                } header: {
+                    Text("Getting the certificate out of kSign")
+                } footer: {
+                    Text("Import both files on the Signing screen above. Nothing leaves this iPhone, and apps that arrive already signed need none of it.")
                 }
 
                 Section {
@@ -154,9 +157,6 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
-            .sheet(isPresented: $showTutorial) {
-                SigningTutorialView()
-            }
             .alert("SideDeck", isPresented: Binding(
                 get: { note != nil },
                 set: { if !$0 { note = nil } }

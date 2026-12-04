@@ -72,10 +72,8 @@ final class StoreModel: ObservableObject {
     @Published var autoUpdateWithKSign = true
     /// The release already opened in kSign, so a launch doesn't reopen it.
     @Published var autoUpdateOfferedVersion: String?
-    /// The first-launch engine recommendation has been shown.
-    @Published private(set) var hasSeenEngineRecommendation = false
-    /// The signing walkthrough has been shown once, on first launch.
-    @Published private(set) var hasSeenSetupGuide = false
+    /// The one-line certificate notice has been shown on first launch.
+    @Published private(set) var hasSeenCertificateNotice = false
     /// Which set of default sources this install has been seeded with.
     @Published private(set) var sourceSeedVersion = 0
     @Published private(set) var isRefreshing = false
@@ -92,7 +90,6 @@ final class StoreModel: ObservableObject {
         var defaultedToKSign: Bool?
         var autoUpdateWithKSign: Bool?
         var autoUpdateOfferedVersion: String?
-        var recommendedKSign: Bool?
         var sourceSeedVersion: Int?
         var seenSetupGuide: Bool?
     }
@@ -258,15 +255,9 @@ final class StoreModel: ObservableObject {
         save()
     }
 
-    /// The first-launch recommendation is shown once, then never again.
-    func markEngineRecommendationSeen() {
-        hasSeenEngineRecommendation = true
-        save()
-    }
-
-    /// The setup walkthrough is shown automatically once.
-    func markSetupGuideSeen() {
-        hasSeenSetupGuide = true
+    /// The first-launch certificate notice is shown once, then never again.
+    func markCertificateNoticeSeen() {
+        hasSeenCertificateNotice = true
         save()
     }
 
@@ -510,9 +501,8 @@ final class StoreModel: ObservableObject {
         }
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
-        hasSeenEngineRecommendation = state.recommendedKSign ?? false
         sourceSeedVersion = state.sourceSeedVersion ?? 0
-        hasSeenSetupGuide = state.seenSetupGuide ?? false
+        hasSeenCertificateNotice = state.seenSetupGuide ?? false
     }
 
     private func save() {
@@ -523,9 +513,8 @@ final class StoreModel: ObservableObject {
                                    defaultedToKSign: false,
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,
-                                   recommendedKSign: hasSeenEngineRecommendation,
                                    sourceSeedVersion: sourceSeedVersion,
-                                   seenSetupGuide: hasSeenSetupGuide)
+                                   seenSetupGuide: hasSeenCertificateNotice)
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: stateURL, options: .atomic)
     }
