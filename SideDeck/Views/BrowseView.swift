@@ -70,7 +70,7 @@ struct BrowseView: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 22) {
                             ForEach(section.apps) { hit in
                                 NavigationLink(value: hit) {
-                                    AppTile(hit: hit)
+                                    AppTile(hit: hit, iconURL: store.iconURL(for: hit))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -94,7 +94,7 @@ struct BrowseView: View {
                     .font(.subheadline.weight(.semibold))
                 Text(signing.isReady
                      ? "In place — SideDeck signs and installs it itself."
-                     : "SideDeck's own releases arrive unsigned, so this one waits for a certificate in Settings ▸ Signing.")
+                     : "In place — kSign signs it from the share sheet. No certificate needed here.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -121,7 +121,7 @@ struct BrowseView: View {
                 HStack(spacing: 12) {
                     ForEach(store.featuredApps) { hit in
                         NavigationLink(value: hit) {
-                            FeatureCard(hit: hit)
+                            FeatureCard(hit: hit, iconURL: store.iconURL(for: hit))
                         }
                         .buttonStyle(.plain)
                     }

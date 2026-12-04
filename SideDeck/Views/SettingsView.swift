@@ -68,14 +68,6 @@ struct SettingsView: View {
                     Text("Paste a direct .ipa link: SideDeck installs a signed build as it is and signs the rest with your certificate.")
                 }
 
-                Section("Launcher") {
-                    LabeledContent("Shortcuts", value: "\(store.entries.count)")
-                    Button("Restore built-in shortcuts") {
-                        store.restoreDefaultEntries()
-                        note = "Built-in shortcuts were added back."
-                    }
-                }
-
                 Section("Sources") {
                     LabeledContent("Cached apps", value: "\(store.cachedAppCount)")
                     LabeledContent("Sources", value: "\(store.sources.count)")

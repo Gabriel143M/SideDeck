@@ -59,7 +59,10 @@ final class StoreModel: ObservableObject {
     static let sourceSeedVersion = 3
 
     @Published private(set) var sources: [SourceRecord] = []
-    @Published private(set) var entries: [LauncherEntry] = []
+    /// Apple's artwork for apps whose source shipped none, keyed by bundle id.
+    @Published private(set) var iconOverrides: [String: String] = []
+    /// Bundle ids Apple had nothing for, so a refresh doesn't keep asking.
+    private var iconMisses: Set<String> = []
     /// The engine for other apps. SideDeck's own signer is the default, so an
     /// install never leaves the app unless another engine is picked by hand.
     @Published var installTarget: InstallTarget = .sideDeck
@@ -78,13 +81,12 @@ final class StoreModel: ObservableObject {
 
     private let stateURL: URL
     private var didBootstrap = false
-    private var didSeedEntries = false
 
     private struct PersistedState: Codable {
         var sources: [SourceRecord]
-        var entries: [LauncherEntry]
         var installTarget: InstallTarget
-        var seeded: Bool?
+        var iconOverrides: [String: String]?
+        var iconMisses: [String]?
         var defaultedToKSign: Bool?
         var autoUpdateWithKSign: Bool?
         var autoUpdateOfferedVersion: String?
@@ -111,10 +113,6 @@ final class StoreModel: ObservableObject {
         guard !didBootstrap else { return }
         didBootstrap = true
 
-        if !didSeedEntries {
-            entries = LauncherEntry.defaults
-            didSeedEntries = true
-        }
         if sources.isEmpty {
             sources = Self.defaultSourceURLs.map {
                 SourceRecord(id: UUID(), url: $0, cached: nil, updatedAt: nil, lastError: nil)
@@ -137,6 +135,9 @@ final class StoreModel: ObservableObject {
         }
         if needsRefresh {
             await refreshAll()
+        } else {
+            // Listings cached before icons were filled in still get theirs.
+            await backfillIcons()
         }
     }
 
@@ -181,6 +182,7 @@ final class StoreModel: ObservableObject {
             }
         }
         save()
+        await backfillIcons()
     }
 
     @MainActor
@@ -238,33 +240,6 @@ final class StoreModel: ObservableObject {
         save()
     }
 
-    // MARK: Launcher entries
-
-    func addEntry(_ entry: LauncherEntry) {
-        var copy = entry
-        copy.isBuiltIn = false
-        entries.insert(copy, at: 0)
-        save()
-    }
-
-    func updateEntry(_ entry: LauncherEntry) {
-        guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
-        entries[index] = entry
-        save()
-    }
-
-    func deleteEntry(_ id: UUID) {
-        entries.removeAll { $0.id == id }
-        save()
-    }
-
-    func restoreDefaultEntries() {
-        let existing = Set(entries.map { $0.schemeURL.lowercased() })
-        let missing = LauncherEntry.defaults.filter { !existing.contains($0.schemeURL.lowercased()) }
-        entries.append(contentsOf: missing)
-        save()
-    }
-
     func setInstallTarget(_ target: InstallTarget) {
         installTarget = target
         save()
@@ -295,35 +270,147 @@ final class StoreModel: ObservableObject {
 
     // MARK: Derived data
 
-    /// Every app from every source, de-duplicated by bundle identifier.
+    /// Every app from every source, de-duplicated.
+    ///
+    /// Two sources listing the same app are one row. Bundle identifier is the
+    /// key, but a fork or a hand-written source can invent a different one, so
+    /// name plus developer is checked as well. When both copies are real, the
+    /// complete listing wins — the one with an icon and a download link — so a
+    /// stripped re-listing can't hide a good one.
     var allApps: [AppHit] {
-        var seen = Set<String>()
-        var hits: [AppHit] = []
+        var byBundle: [String: AppHit] = [:]
+        var aliasToBundle: [String: String] = [:]
 
         for record in sources {
             guard let source = record.cached else { continue }
             for app in source.appList where !app.isHiddenFromBrowse {
                 let key = app.bundleIdentifier.lowercased()
-                guard !seen.contains(key) else { continue }
-                seen.insert(key)
-                hits.append(AppHit(sourceID: record.id, sourceName: source.name, app: app))
+                let hit = AppHit(sourceID: record.id, sourceName: source.name, app: app)
+
+                if let existing = byBundle[key] {
+                    if Self.richer(hit.app, than: existing.app) { byBundle[key] = hit }
+                    continue
+                }
+
+                let alias = Self.alias(app)
+                if let twinKey = aliasToBundle[alias], let twin = byBundle[twinKey] {
+                    if Self.richer(hit.app, than: twin.app) { byBundle[twinKey] = hit }
+                    continue
+                }
+
+                byBundle[key] = hit
+                aliasToBundle[alias] = key
             }
         }
 
-        return hits.sorted { $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending }
+        return byBundle.values.sorted {
+            $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending
+        }
     }
 
+    /// Featured cards, with the same app never drawn twice.
     var featuredApps: [AppHit] {
+        let winners = Dictionary(uniqueKeysWithValues: allApps.map {
+            ($0.app.bundleIdentifier.lowercased(), $0)
+        })
+
+        var seen = Set<String>()
         var hits: [AppHit] = []
         for record in sources {
             guard let source = record.cached, let featured = source.featuredApps else { continue }
-            for identifier in featured {
-                guard let app = source.appList.first(where: { $0.bundleIdentifier == identifier }),
-                      !app.isHiddenFromBrowse else { continue }
-                hits.append(AppHit(sourceID: record.id, sourceName: source.name, app: app))
+            for identifier in featured where !seen.contains(identifier.lowercased()) {
+                guard let hit = winners[identifier.lowercased()] else { continue }
+                seen.insert(identifier.lowercased())
+                hits.append(hit)
             }
         }
         return hits
+    }
+
+    // MARK: Icons
+
+    /// The icon to draw for a listing: its own when the source shipped a real
+    /// one, otherwise Apple's artwork for the same bundle id.
+    func iconURL(for hit: AppHit) -> String? {
+        if let own = hit.app.iconURL, !own.isEmpty, !AppIconPolicy.isPersonalPhoto(own) {
+            return own
+        }
+        return iconOverrides[hit.app.bundleIdentifier.lowercased()]
+    }
+
+    /// The IPA listing for an app, when a source publishes the same bundle id.
+    func ipaHit(matching key: String) -> AppHit? {
+        allApps.first { $0.app.bundleIdentifier.lowercased() == key }
+    }
+
+    /// Plenty of sources ship a listing with no `iconURL` at all, which used to
+    /// leave a blank tile. Apple has artwork for anything that is also on the
+    /// App Store, so each missing bundle id is asked about once and remembered
+    /// on disk — a refresh never asks for the same icon twice.
+    @MainActor
+    func backfillIcons(limit: Int = 24) async {
+        let missing = allApps.filter { hit in
+            let key = hit.app.bundleIdentifier.lowercased()
+            return iconURL(for: hit) == nil && !iconMisses.contains(key)
+        }
+        guard !missing.isEmpty else { return }
+
+        var pending = missing.prefix(limit).map { $0.app.bundleIdentifier.lowercased() }
+        let found = await withTaskGroup(of: (String, String?).self) { group -> [(String, String?)] in
+            var collected: [(String, String?)] = []
+            // Four at a time: Apple answers fast, but not to a burst of hundreds.
+            for _ in 0..<min(4, pending.count) {
+                let key = pending.removeFirst()
+                group.addTask { (key, await AppStoreCatalog.artwork(forBundleID: key)) }
+            }
+            for await result in group {
+                collected.append(result)
+                if !pending.isEmpty {
+                    let key = pending.removeFirst()
+                    group.addTask { (key, await AppStoreCatalog.artwork(forBundleID: key)) }
+                }
+            }
+            return collected
+        }
+
+        for (key, artwork) in found {
+            if let artwork {
+                iconOverrides[key] = artwork
+                iconMisses.remove(key)
+            } else {
+                iconMisses.insert(key)
+            }
+        }
+        if iconMisses.count > 500 { iconMisses.removeAll() }
+        save()
+    }
+
+    // MARK: De-duplication rules
+
+    /// How complete a listing is. Higher wins; equal scores keep the first seen.
+    private static func richness(_ app: StoreApp) -> Int {
+        var score = 0
+        if let icon = app.iconURL, !icon.isEmpty, !AppIconPolicy.isPersonalPhoto(icon) { score += 8 }
+        if app.ipaURL != nil { score += 4 }
+        if let date = app.latestVersion?.date, !date.isEmpty { score += 2 }
+        if let description = app.localizedDescription, !description.isEmpty { score += 1 }
+        if let shots = app.screenshots, !shots.isEmpty { score += 1 }
+        if app.developerName?.isEmpty == false { score += 1 }
+        return score
+    }
+
+    private static func richer(_ candidate: StoreApp, than current: StoreApp) -> Bool {
+        richness(candidate) > richness(current)
+    }
+
+    /// The name a person would call this app, plus who makes it. With no
+    /// developer to compare, the bundle id stands in, so unrelated apps that
+    /// merely share a name are never merged.
+    private static func alias(_ app: StoreApp) -> String {
+        let name = app.name.lowercased().filter { $0.isLetter || $0.isNumber }
+        let maker = (app.developerName ?? "").lowercased().filter { $0.isLetter || $0.isNumber }
+        guard !maker.isEmpty else { return "bundle:" + app.bundleIdentifier.lowercased() }
+        return name + "|" + maker
     }
 
     /// Every app grouped by what it is, not by which repository it came from.
@@ -391,7 +478,8 @@ final class StoreModel: ObservableObject {
         guard let data = try? Data(contentsOf: stateURL),
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         sources = state.sources
-        entries = state.entries
+        iconOverrides = state.iconOverrides ?? [:]
+        iconMisses = Set(state.iconMisses ?? [])
         // Every engine is a deliberate choice again, kSign included. The old
         // flag marked saves where kSign was the default rather than a choice,
         // so only those move onto SideDeck's own installer; anything saved from
@@ -401,7 +489,6 @@ final class StoreModel: ObservableObject {
         } else {
             installTarget = state.installTarget
         }
-        didSeedEntries = state.seeded ?? !state.entries.isEmpty
         autoUpdateWithKSign = state.autoUpdateWithKSign ?? true
         autoUpdateOfferedVersion = state.autoUpdateOfferedVersion
         hasSeenEngineRecommendation = state.recommendedKSign ?? false
@@ -411,9 +498,9 @@ final class StoreModel: ObservableObject {
 
     private func save() {
         let state = PersistedState(sources: sources,
-                                   entries: entries,
                                    installTarget: installTarget,
-                                   seeded: didSeedEntries,
+                                   iconOverrides: iconOverrides.isEmpty ? nil : iconOverrides,
+                                   iconMisses: iconMisses.isEmpty ? nil : Array(iconMisses),
                                    defaultedToKSign: false,
                                    autoUpdateWithKSign: autoUpdateWithKSign,
                                    autoUpdateOfferedVersion: autoUpdateOfferedVersion,

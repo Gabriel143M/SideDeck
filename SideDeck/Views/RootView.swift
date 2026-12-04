@@ -12,7 +12,7 @@ struct RootView: View {
     @State private var showSigning = false
 
     enum Tab: Hashable {
-        case browse, launcher, sources, settings
+        case browse, store, sources, settings
     }
 
     var body: some View {
@@ -21,9 +21,9 @@ struct RootView: View {
                 .tabItem { Label("Browse", systemImage: "square.grid.2x2.fill") }
                 .tag(Tab.browse)
 
-            LauncherView()
-                .tabItem { Label("Launcher", systemImage: "bolt.fill") }
-                .tag(Tab.launcher)
+            AppStoreView()
+                .tabItem { Label("App Store", systemImage: "app.badge") }
+                .tag(Tab.store)
 
             SourcesView()
                 .tabItem { Label("Sources", systemImage: "antenna.radiowaves.left.and.right") }

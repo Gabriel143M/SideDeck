@@ -41,13 +41,29 @@ struct IconView: View {
 
     private var placeholder: some View {
         ZStack {
-            Theme.gradient
+            LinearGradient(colors: placeholderColors, startPoint: .topLeading, endPoint: .bottomTrailing)
             Text(initials)
                 .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.5)
                 .padding(size * 0.12)
         }
+    }
+
+    /// A tile with no artwork still has to look like a different app from the
+    /// next one, so the colour comes from the name rather than one fixed ramp.
+    private var placeholderColors: [Color] {
+        let ramp: [(String, String)] = [
+            ("#8B5CF6", "#22D3EE"), ("#F97316", "#DB2777"), ("#0EA5E9", "#22C55E"),
+            ("#F43F5E", "#8B5CF6"), ("#14B8A6", "#0EA5E9"), ("#EAB308", "#F97316"),
+            ("#6366F1", "#EC4899"), ("#22C55E", "#15803D"), ("#06B6D4", "#3B82F6")
+        ]
+        var hash = 5381
+        for byte in (name + "·" + (url ?? "")).utf8 {
+            hash = (hash &* 33) &+ Int(byte)
+        }
+        let index = (hash % ramp.count + ramp.count) % ramp.count
+        return [Color(hex: ramp[index].0), Color(hex: ramp[index].1)]
     }
 
     private var initials: String {
@@ -65,10 +81,12 @@ struct IconView: View {
 
 struct AppTile: View {
     let hit: AppHit
+    /// Apple's artwork for this app when its own source shipped none.
+    var iconURL: String? = nil
 
     var body: some View {
         VStack(spacing: 7) {
-            IconView(url: hit.app.iconURL, name: hit.app.name, size: 66)
+            IconView(url: iconURL ?? hit.app.iconURL, name: hit.app.name, size: 66)
             Text(hit.app.name)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
@@ -85,10 +103,11 @@ struct AppTile: View {
 
 struct FeatureCard: View {
     let hit: AppHit
+    var iconURL: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
-            IconView(url: hit.app.iconURL, name: hit.app.name, size: 56)
+            IconView(url: iconURL ?? hit.app.iconURL, name: hit.app.name, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 Text(hit.app.name)
                     .font(.subheadline.weight(.semibold))
@@ -107,36 +126,6 @@ struct FeatureCard: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground))
         )
-    }
-}
-
-// MARK: - Launcher tile
-
-struct LauncherTile: View {
-    let entry: LauncherEntry
-
-    var body: some View {
-        VStack(spacing: 7) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: entry.colorHex), Color(hex: entry.colorHex).opacity(0.72)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                Image(systemName: entry.symbol)
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 62, height: 62)
-            .shadow(color: Color(hex: entry.colorHex).opacity(0.35), radius: 6, y: 3)
-
-            Text(entry.name)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-        }
     }
 }
 

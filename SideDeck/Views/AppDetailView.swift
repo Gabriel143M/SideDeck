@@ -39,7 +39,7 @@ struct AppDetailView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
-            IconView(url: hit.app.iconURL, name: hit.app.name, size: 88)
+            IconView(url: store.iconURL(for: hit), name: hit.app.name, size: 88)
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(hit.app.name)
