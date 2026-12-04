@@ -36,18 +36,72 @@ struct StoreCatalogApp: Identifiable, Hashable {
 
 // MARK: - Wire formats
 
+/// Apple's chart feed.
+///
+/// It is the one chart endpoint that still honours a genre, and it carries the
+/// bundle id with every ranking — which is how an App Store row knows whether
+/// the same app is also published as an `.ipa`.
 private struct ChartFeed: Decodable {
-    struct Feed: Decodable { var results: [Row] }
+    struct Feed: Decodable { var entry: Entry? }
+
+    /// A one-app feed collapses its list into a single object, so both shapes
+    /// are accepted.
+    struct Entry: Decodable {
+        var rows: [Row]
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let list = try? container.decode([Row].self) {
+                rows = list
+            } else if let single = try? container.decode(Row.self) {
+                rows = [single]
+            } else {
+                rows = []
+            }
+        }
+    }
 
     struct Row: Decodable {
-        struct Genre: Decodable { var name: String? }
+        struct Text: Decodable { var label: String? }
 
-        var id: FlexibleID?
-        var name: String?
-        var artistName: String?
-        var artworkUrl100: String?
-        var url: String?
-        var genres: [Genre]?
+        struct ID: Decodable {
+            struct Attributes: Decodable {
+                var bundleID: String?
+
+                enum CodingKeys: String, CodingKey { case bundleID = "im:bundleId" }
+            }
+
+            var label: String?
+            var attributes: Attributes?
+        }
+
+        struct Link: Decodable {
+            struct Attributes: Decodable { var href: String? }
+            var attributes: Attributes?
+        }
+
+        struct Category: Decodable {
+            struct Attributes: Decodable { var term: String? }
+            var attributes: Attributes?
+        }
+
+        var name: Text?
+        var images: [Text]?
+        var summary: Text?
+        var price: Text?
+        var artist: Text?
+        var id: ID?
+        var link: Link?
+        var category: Category?
+
+        enum CodingKeys: String, CodingKey {
+            case name = "im:name"
+            case images = "im:image"
+            case summary
+            case price = "im:price"
+            case artist = "im:artist"
+            case id, link, category
+        }
     }
 
     var feed: Feed
@@ -75,35 +129,19 @@ private struct SearchResponse: Decodable {
     var results: [Row]
 }
 
-/// The charts feed sends ids as strings, the search API as numbers, and both
-/// spellings have been seen in the same document.
-private struct FlexibleID: Decodable, Hashable {
-    let value: String
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        if let text = try? container.decode(String.self) {
-            value = text
-        } else if let number = try? container.decode(Int.self) {
-            value = String(number)
-        } else if let number = try? container.decode(Double.self) {
-            value = String(Int(number))
-        } else {
-            throw DecodingError.dataCorruptedError(in: container,
-                                                   debugDescription: "Unsupported id")
-        }
-    }
-}
-
 private extension StoreCatalogApp {
     init?(chart row: ChartFeed.Row) {
-        guard let name = row.name, let developer = row.artistName else { return nil }
-        self.init(id: row.id?.value ?? name,
+        guard let name = row.name?.label, let developer = row.artist?.label else { return nil }
+        let price = row.price?.label
+        self.init(id: row.id?.attributes?.bundleID ?? row.id?.label ?? name,
                   name: name,
                   developer: developer,
-                  artworkURL: row.artworkUrl100,
-                  genre: row.genres?.first?.name,
-                  storeURL: row.url)
+                  bundleID: row.id?.attributes?.bundleID,
+                  artworkURL: row.images?.last?.label,
+                  genre: row.category?.attributes?.term,
+                  priceText: price == "Get" ? "Free" : price,
+                  storeURL: row.link?.attributes?.href ?? row.id?.label,
+                  blurb: row.summary?.label)
     }
 
     init?(result row: SearchResponse.Row) {
@@ -145,7 +183,7 @@ final class AppStoreCatalog: ObservableObject {
 
         var id: String { rawValue }
         var title: String { self == .free ? "Top Free" : "Top Paid" }
-        var feedSlug: String { self == .free ? "top-free" : "top-paid" }
+        var feedSlug: String { self == .free ? "topfreeapplications" : "toppaidapplications" }
     }
 
     struct Shelf: Identifiable, Hashable {
@@ -154,6 +192,7 @@ final class AppStoreCatalog: ObservableObject {
         let genreID: String?
     }
 
+    /// Every App Store category, in the order a storefront would list them.
     static let shelves: [Shelf] = [
         Shelf(id: "all", title: "All", genreID: nil),
         Shelf(id: "games", title: "Games", genreID: "6014"),
@@ -166,8 +205,21 @@ final class AppStoreCatalog: ObservableObject {
         Shelf(id: "education", title: "Education", genreID: "6017"),
         Shelf(id: "finance", title: "Finance", genreID: "6015"),
         Shelf(id: "health", title: "Health & Fitness", genreID: "6013"),
-        Shelf(id: "shopping", title: "Shopping", genreID: "6024")
+        Shelf(id: "shopping", title: "Shopping", genreID: "6024"),
+        Shelf(id: "food", title: "Food & Drink", genreID: "6023"),
+        Shelf(id: "travel", title: "Travel", genreID: "6003"),
+        Shelf(id: "navigation", title: "Navigation", genreID: "6010"),
+        Shelf(id: "books", title: "Books", genreID: "6018"),
+        Shelf(id: "business", title: "Business", genreID: "6000"),
+        Shelf(id: "news", title: "News", genreID: "6009"),
+        Shelf(id: "sports", title: "Sports", genreID: "6004"),
+        Shelf(id: "weather", title: "Weather", genreID: "6001"),
+        Shelf(id: "lifestyle", title: "Lifestyle", genreID: "6012"),
+        Shelf(id: "reference", title: "Reference", genreID: "6006")
     ]
+
+    /// How many rankings one shelf loads at a time.
+    static let chartLimit = 100
 
     @Published var chart: Chart = .free
     @Published private(set) var shelfID = "all"
@@ -202,20 +254,18 @@ final class AppStoreCatalog: ObservableObject {
         failure = nil
         defer { isLoading = false }
 
-        guard var components = URLComponents(string:
-            "https://rss.applemarketingtools.com/api/v2/\(Storefront.country)/apps/\(chart.feedSlug)/50/apps.json"
-        ) else { return }
-
-        let shelf = Self.shelves.first { $0.id == shelfID }
-        if let genre = shelf?.genreID {
-            components.queryItems = [URLQueryItem(name: "genre", value: genre)]
-        }
+        // The genre is part of the path, not a query: it is the only spelling
+        // Apple's charts still honour.
+        let genre = Self.shelves.first { $0.id == shelfID }?.genreID
+        var path = "https://itunes.apple.com/\(Storefront.country)/rss/\(chart.feedSlug)/limit=\(Self.chartLimit)"
+        if let genre { path += "/genre=\(genre)" }
+        path += "/json"
 
         do {
-            guard let url = components.url else { return }
+            guard let url = URL(string: path) else { return }
             let data = try await Self.get(url)
             let feed = try JSONDecoder().decode(ChartFeed.self, from: data)
-            let list = Self.dedupe(feed.feed.results.compactMap(StoreCatalogApp.init(chart:)))
+            let list = Self.dedupe((feed.feed.entry?.rows ?? []).compactMap(StoreCatalogApp.init(chart:)))
             cache[key] = list
             apps = list
         } catch {
@@ -246,7 +296,7 @@ final class AppStoreCatalog: ObservableObject {
             URLQueryItem(name: "term", value: term),
             URLQueryItem(name: "entity", value: "software"),
             URLQueryItem(name: "country", value: Storefront.country),
-            URLQueryItem(name: "limit", value: "50")
+            URLQueryItem(name: "limit", value: "200")
         ]
 
         do {

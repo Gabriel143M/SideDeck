@@ -5,8 +5,8 @@ import Foundation
 ///
 /// Nothing here is a re-upload: every download URL is the project's own release
 /// asset, published by the people who wrote the app. That is why these builds
-/// can be signed with your certificate at all. The list is short on purpose —
-/// it only holds projects checked to still attach an `.ipa` to a release.
+/// can be signed with your certificate at all. Only projects checked to still
+/// attach an `.ipa` to a release are listed.
 enum GitHubIPAs {
 
     /// A source URL the store understands without a document behind it.
@@ -21,47 +21,103 @@ enum GitHubIPAs {
         let category: String
     }
 
-    /// Verified on 4 December 2026 against the GitHub releases API: each of
-    /// these attaches an `.ipa` to a release. The bundle id is the App Store's
-    /// where the project ships there too, so its store page can point at the
+    /// Verified on 4 December 2026 by downloading each project's own `.ipa` and
+    /// reading its Info.plist, so every bundle id below is the one iOS sees.
+    /// Where the app also ships on the App Store, that page can point at the
     /// build the project publishes itself.
     static let projects: [Project] = [
+        // Normal, everyday apps first.
         Project(repo: "TelegramMessenger/Telegram-iOS", name: "Telegram",
                 bundleID: "ph.telegra.Telegraph", developer: "Telegram FZ-LLC",
+                category: "social"),
+        Project(repo: "oxen-io/session-ios", name: "Session",
+                bundleID: "com.loki-project.loki-messenger", developer: "Oxen Privacy Tech Foundation",
+                category: "social"),
+        Project(repo: "monal-im/Monal", name: "Monal",
+                bundleID: "G7YU7X7KRJ.SworIM", developer: "Monal",
                 category: "social"),
         Project(repo: "mattermost/mattermost-mobile", name: "Mattermost",
                 bundleID: "com.mattermost.rn", developer: "Mattermost",
                 category: "productivity"),
+        Project(repo: "localsend/localsend", name: "LocalSend",
+                bundleID: "org.localsend.localsendApp", developer: "LocalSend",
+                category: "utilities"),
         Project(repo: "hiddify/hiddify-app", name: "Hiddify",
                 bundleID: "apple.hiddify.com", developer: "Holistic Resilience",
                 category: "utilities"),
+        Project(repo: "streamyfin/streamyfin", name: "Streamyfin",
+                bundleID: "com.fredrikburmester.streamyfin", developer: "Fredrik Burmester",
+                category: "entertainment"),
+        Project(repo: "jellyfin/Swiftfin", name: "Swiftfin",
+                bundleID: "org.jellyfin.swiftfin", developer: "Jellyfin",
+                category: "entertainment"),
         Project(repo: "moonlight-stream/moonlight-ios", name: "Moonlight",
                 bundleID: "com.moonlight-stream.Moonlight", developer: "Moonlight Stream",
                 category: "entertainment"),
-        Project(repo: "rileytestut/Delta", name: "Delta",
-                bundleID: "com.rileytestut.Delta", developer: "Riley Testut",
-                category: "emulators"),
-        Project(repo: "UTMApp/UTM", name: "UTM",
-                bundleID: "com.utmapp.UTM", developer: "Turing Software",
-                category: "utilities"),
-        Project(repo: "hrydgard/ppsspp", name: "PPSSPP",
-                bundleID: "org.ppsspp.ppsspp", developer: "Henrik Rydgård",
-                category: "emulators"),
-        Project(repo: "ish-app/ish", name: "iSH",
-                bundleID: "app.ish.iSH", developer: "Theodore Dubois",
-                category: "developer"),
         Project(repo: "yattee/yattee", name: "Yattee",
                 bundleID: "stream.yattee.app", developer: "Yattee",
                 category: "entertainment"),
+        Project(repo: "bluewallet/bluewallet", name: "BlueWallet",
+                bundleID: "io.bluewallet.bluewallet", developer: "BlueWallet",
+                category: "finance"),
+        Project(repo: "advplyr/audiobookshelf-app", name: "Audiobookshelf",
+                bundleID: "com.audiobookshelf.app", developer: "Audiobookshelf",
+                category: "books"),
+        Project(repo: "Paperback-iOS/app", name: "Paperback",
+                bundleID: "dev.faizandurrani.moe.paperback.app", developer: "Paperback",
+                category: "books"),
         Project(repo: "Aidoku/Aidoku", name: "Aidoku",
                 bundleID: "app.aidoku.Aidoku", developer: "Aidoku",
                 category: "books"),
+
+        // Emulators and games.
+        Project(repo: "rileytestut/Delta", name: "Delta",
+                bundleID: "com.rileytestut.Delta", developer: "Riley Testut",
+                category: "emulators"),
+        Project(repo: "Provenance-Emu/Provenance", name: "Provenance",
+                bundleID: "org.provenance-emu.provenance", developer: "Provenance Emu",
+                category: "emulators"),
+        Project(repo: "hrydgard/ppsspp", name: "PPSSPP",
+                bundleID: "org.ppsspp.ppsspp", developer: "Henrik Rydgård",
+                category: "emulators"),
+        Project(repo: "skylersaleh/SkyEmu", name: "SkyEmu",
+                bundleID: "SkyEmu", developer: "Skyler Saleh",
+                category: "emulators"),
+        Project(repo: "iNDS-Team/iNDS", name: "iNDS",
+                bundleID: "net.nerd.iNDS", developer: "iNDS Team",
+                category: "emulators"),
+        Project(repo: "vcmi/vcmi", name: "VCMI",
+                bundleID: "eu.vcmi.vcmiclient", developer: "VCMI",
+                category: "games"),
+        Project(repo: "diasurgical/devilutionX", name: "DevilutionX",
+                bundleID: "com.diasurgical.devilutionx", developer: "DevilutionX",
+                category: "games"),
+        Project(repo: "PojavLauncherTeam/PojavLauncher_iOS", name: "PojavLauncher",
+                bundleID: "net.kdt.pojavlauncher", developer: "PojavLauncher Team",
+                category: "games"),
+
+        // Tools that make the rest possible.
+        Project(repo: "SideStore/SideStore", name: "SideStore",
+                bundleID: "com.SideStore.SideStore", developer: "SideStore",
+                category: "developer"),
         Project(repo: "LiveContainer/LiveContainer", name: "LiveContainer",
                 bundleID: "com.kdt.livecontainer", developer: "LiveContainer",
                 category: "developer"),
-        Project(repo: "SideStore/SideStore", name: "SideStore",
-                bundleID: "com.SideStore.SideStore", developer: "SideStore",
-                category: "developer")
+        Project(repo: "Nyasami/Ksign", name: "Ksign",
+                bundleID: "nya.asami.ksign", developer: "Nyasami",
+                category: "developer"),
+        Project(repo: "StephenDev0/StikDebug", name: "StikDebug",
+                bundleID: "com.stik.stikdebug", developer: "Stephen",
+                category: "developer"),
+        Project(repo: "osy/Jitterbug", name: "Jitterbug",
+                bundleID: "com.osy86.Jitterbug", developer: "osy",
+                category: "developer"),
+        Project(repo: "ish-app/ish", name: "iSH",
+                bundleID: "app.ish.iSH", developer: "Theodore Dubois",
+                category: "developer"),
+        Project(repo: "UTMApp/UTM", name: "UTM",
+                bundleID: "com.utmapp.UTM", developer: "Turing Software",
+                category: "utilities")
     ]
 
     /// Builds the source document from every project that answers. A project
